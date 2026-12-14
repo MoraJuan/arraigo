@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/seed/">
+    <Project Path="seed/Arraigo.Seed.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Arraigo.Api/Arraigo.Api.csproj" />
+    <Project Path="src/Arraigo.Application/Arraigo.Application.csproj" />
+    <Project Path="src/Arraigo.Domain/Arraigo.Domain.csproj" />
+    <Project Path="src/Arraigo.Infrastructure/Arraigo.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Arraigo.Api.IntegrationTests/Arraigo.Api.IntegrationTests.csproj" />
+    <Project Path="tests/Arraigo.Application.Tests/Arraigo.Application.Tests.csproj" />
+    <Project Path="tests/Arraigo.Domain.Tests/Arraigo.Domain.Tests.csproj" />
+  </Folder>
+</Solution>
