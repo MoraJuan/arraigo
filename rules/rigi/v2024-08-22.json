@@ -1,0 +1,29 @@
+{
+  "regime": "Rigi",
+  "version": "2024-08-22",
+  "validFrom": "2024-08-22",
+  "validTo": "2026-11-15",
+  "source": "Ley 27.742 (RIGI) y su reglamentación original, previa al Decreto 1366/2026.",
+  "notes": "A VERIFICAR: la especificación indica que antes del Decreto 1366/2026 se exigía capital nacional, pero no da el umbral. El 51% es un valor provisorio y configurable que hay que confirmar contra el texto oficial.",
+  "parameters": { "minNationalCapitalPct": 51 },
+  "rules": [
+    {
+      "name": "DomicilioEnArgentina",
+      "label": "Domicilio o residencia en Argentina",
+      "expression": "f.DomiciledInArgentina == true",
+      "fact": "DomiciledInArgentina",
+      "passMessage": "Tiene domicilio fiscal en Argentina.",
+      "failMessage": "No acredita domicilio fiscal en Argentina (falta la constancia de ARCA o el domicilio no es argentino)."
+    },
+    {
+      "name": "CapitalNacional",
+      "label": "Capital nacional",
+      "expression": "f.NationalCapitalPct >= p.minNationalCapitalPct",
+      "fact": "NationalCapitalPct",
+      "parameter": "minNationalCapitalPct",
+      "unit": "%",
+      "passMessage": "{observed}% de capital nacional (mínimo {required}%).",
+      "failMessage": "{observed}% de capital nacional (mínimo {required}%)."
+    }
+  ]
+}

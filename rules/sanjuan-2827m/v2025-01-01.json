@@ -1,0 +1,55 @@
+{
+  "regime": "SanJuan2827M",
+  "version": "2025-01-01",
+  "validFrom": "2025-01-01",
+  "validTo": "2026-12-01",
+  "source": "Ley provincial 2827-M de Desarrollo Local Minero (San Juan), previo a su reglamentación.",
+  "notes": "SUPUESTO DE DEMO: se asumen los mismos umbrales que la versión reglamentada para poder evaluar órdenes históricas del seed. Verificar la vigencia real y los valores previos al Decreto 10/2026.",
+  "parameters": { "minResidentEmployeesPct": 80, "minLocalCapitalPct": 51 },
+  "rules": [
+    {
+      "name": "ReprominVigente",
+      "label": "Inscripción vigente en RE.PRO.MIN.",
+      "expression": "f.ReprominRegistered == true",
+      "fact": "ReprominRegistered",
+      "passMessage": "Inscripto en RE.PRO.MIN.",
+      "failMessage": "No figura con inscripción vigente en RE.PRO.MIN."
+    },
+    {
+      "name": "EstablecimientoEnSanJuan",
+      "label": "Establecimiento habilitado en San Juan",
+      "expression": "f.HasOperationalSiteInSanJuan == true",
+      "fact": "HasOperationalSiteInSanJuan",
+      "passMessage": "Acredita un establecimiento habilitado en San Juan.",
+      "failMessage": "No acredita un establecimiento habilitado (taller, depósito u oficina) en San Juan."
+    },
+    {
+      "name": "IibbEnSanJuan",
+      "label": "Tributa Ingresos Brutos en San Juan",
+      "expression": "f.PaysIibbInSanJuan == true",
+      "fact": "PaysIibbInSanJuan",
+      "passMessage": "Tributa Ingresos Brutos en San Juan.",
+      "failMessage": "No tributa Ingresos Brutos en San Juan (ni local ni Convenio Multilateral con sede en San Juan)."
+    },
+    {
+      "name": "EmpleadosResidentes",
+      "label": "Empleados residentes en San Juan",
+      "expression": "f.ResidentEmployeesPct >= p.minResidentEmployeesPct",
+      "fact": "ResidentEmployeesPct",
+      "parameter": "minResidentEmployeesPct",
+      "unit": "%",
+      "passMessage": "{observed}% de empleados residentes en San Juan (mínimo {required}%).",
+      "failMessage": "{observed}% de empleados residentes en San Juan (mínimo {required}%)."
+    },
+    {
+      "name": "CapitalLocal",
+      "label": "Capital de personas domiciliadas en San Juan",
+      "expression": "f.LocalCapitalPct >= p.minLocalCapitalPct",
+      "fact": "LocalCapitalPct",
+      "parameter": "minLocalCapitalPct",
+      "unit": "%",
+      "passMessage": "{observed}% del capital es sanjuanino (mínimo {required}%).",
+      "failMessage": "{observed}% del capital es de personas domiciliadas en San Juan (mínimo {required}%)."
+    }
+  ]
+}
