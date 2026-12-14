@@ -16,6 +16,7 @@ public sealed record LocalityFacts
     public decimal NationalCapitalPct { get; init; }
     public bool DomiciledInArgentina { get; init; }
     public int TotalEmployees { get; init; }
+    public int ResidentEmployees { get; init; }
     public string? OperationalDepartment { get; init; }
     public SupplierCategory? Category { get; init; }
 
@@ -63,6 +64,7 @@ public static class LocalityFactsBuilder
             PaysIibbInSanJuan = iibb?.PaysInSanJuan ?? false,
             ResidentEmployeesPct = snapshot?.ResidentPct ?? 0m,
             TotalEmployees = snapshot?.TotalEmployees ?? 0,
+            ResidentEmployees = snapshot?.ResidentsInSanJuan ?? 0,
             DomiciledInArgentina = Common.Provinces.IsArgentine(arca?.FiscalProvince),
             LocalCapitalPct = supplier.LocalCapitalPct,
             NationalCapitalPct = supplier.NationalCapitalPct,

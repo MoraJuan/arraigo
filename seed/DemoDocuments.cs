@@ -17,8 +17,10 @@ public sealed record DemoDocument(DocumentType Type, DocumentData Data, Dictiona
 /// Builds the six documents of a supplier: the typed data, a fictitious PDF (QuestPDF) with a "DOCUMENTO FICTICIO – DEMO"
 /// watermark, and the sidecar <c>.extraction.json</c> the FakeDocumentExtractor returns for that PDF.
 /// </summary>
-public sealed class DemoDocuments(string outputDirectory, DateOnly today, Random random)
+public sealed class DemoDocuments(string outputDirectory, DateOnly today, Random random, IReadOnlyList<SupplierSpec> allSpecs)
 {
+    private readonly Dictionary<string, List<PayrollEmployee>> _payrolls = [];
+
     private static readonly CultureInfo Es = CultureInfo.GetCultureInfo("es-AR");
 
     private static readonly string[] SanJuanDepartments =
@@ -41,7 +43,7 @@ public sealed class DemoDocuments(string outputDirectory, DateOnly today, Random
         var dir = Path.Combine(outputDirectory, spec.Slug);
         Directory.CreateDirectory(dir);
         var period = LastClosedPeriod.ToString("yyyy-MM", CultureInfo.InvariantCulture);
-        var employees = Employees(spec);
+        var employees = EmployeesFor(spec);
 
         var docs = new List<(DocumentType Type, DocumentData Data)>
         {
@@ -69,7 +71,7 @@ public sealed class DemoDocuments(string outputDirectory, DateOnly today, Random
         if (spec.Defect != Defect.NoLicense)
         {
             var province = spec.Defect == Defect.LicenseOutside ? spec.OperationalProvince : spec.OperationalProvince;
-            docs.Add((DocumentType.SiteLicense, new SiteLicenseData(cuit.Value, $"Calle {random.Next(1, 30)} N° {random.Next(100, 2999)}",
+            docs.Add((DocumentType.SiteLicense, new SiteLicenseData(cuit.Value, spec.SiteAddress ?? $"Calle {random.Next(1, 30)} N° {random.Next(100, 2999)}",
                 spec.OperationalDepartment, spec.OperationalDepartment, province, spec.Site == SiteType.None ? SiteType.Office : spec.Site,
                 spec.OperationalDepartment, spec.Defect switch
                 {
@@ -98,6 +100,54 @@ public sealed class DemoDocuments(string outputDirectory, DateOnly today, Random
             JsonSerializer.Serialize(new { data = json.RootElement, confidence }, new JsonSerializerOptions { WriteIndented = true }));
 
         return new DemoDocument(type, data, confidence, pdfPath);
+    }
+
+    /// <summary>
+    /// Monthly payroll snapshots before the current period. Same people as today; before <see cref="SupplierSpec.LocalSince"/>
+    /// part of them still had a domicile outside San Juan, which is how the history of an improving supplier looks.
+    /// </summary>
+    public IEnumerable<PayrollSnapshot> History(SupplierSpec spec, Guid supplierId, PayrollDeclarationData current, int months,
+        DateTimeOffset at)
+    {
+        var employees = current.Employees ?? [];
+        for (var m = months; m >= 1; m--)
+        {
+            var period = LastClosedPeriod.AddMonths(-m);
+            var residents = (int)Math.Round(employees.Count * spec.ResidentPctAt(period) / 100.0, MidpointRounding.AwayFromZero);
+            var kept = 0;
+            var list = employees.Select(e => Provinces.IsSanJuan(e.Province) && kept++ >= residents
+                ? new PayrollEmployee(e.Cuil, "Las Heras", "Mendoza")
+                : e).ToList();
+            yield return PayrollSnapshot.From(supplierId,
+                new PayrollDeclarationData(current.Cuit, period.ToString("yyyy-MM", CultureInfo.InvariantCulture), list), at);
+        }
+    }
+
+    /// <summary>Payroll of a supplier, generated once so a borrower and its lender share the same CUILs.</summary>
+    private List<PayrollEmployee> EmployeesFor(SupplierSpec spec)
+    {
+        if (_payrolls.TryGetValue(spec.Name, out var cached))
+        {
+            return cached;
+        }
+
+        var list = Employees(spec);
+        if (spec.Staff is { } staff)
+        {
+            var lender = EmployeesFor(allSpecs.Single(s => s.Name == staff.From));
+            var borrowed = lender.Where(e => Provinces.IsSanJuan(e.Province) == staff.FromResidents).Take(staff.Count).ToList();
+            var replaced = 0;
+            for (var i = 0; i < list.Count && replaced < borrowed.Count; i++)
+            {
+                if (Provinces.IsSanJuan(list[i].Province))
+                {
+                    list[i] = new PayrollEmployee(borrowed[replaced++].Cuil, spec.OperationalDepartment, "San Juan");
+                }
+            }
+        }
+
+        _payrolls[spec.Name] = list;
+        return list;
     }
 
     private List<PayrollEmployee> Employees(SupplierSpec spec)

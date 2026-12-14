@@ -9,6 +9,8 @@ import { Panel } from "@/components/page-header";
 import { ErrorState, PageSkeleton } from "@/components/states";
 import { Chip, LocalMark } from "@/components/status";
 import { EvaluationTimeline } from "@/components/suppliers/evaluation-timeline";
+import { GapPanel } from "@/components/suppliers/gap-panel";
+import { SignalsList } from "@/components/suppliers/signals-list";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -31,6 +33,13 @@ export function SupplierDetailView({ id, base }: { id: string; base: "minera" | 
   const { data, error, loading, reload } = useApi(`supplier:${id}`, () =>
     unwrap(api.GET("/api/v1/proveedores/{id}", { params: { path: { id } } })),
   );
+  const isAdmin = session?.role === "Admin";
+  const gap = useApi(`supplier:${id}:gap`, () =>
+    unwrap(api.GET("/api/v1/proveedores/{id}/brecha", { params: { path: { id } } })),
+  );
+  const signals = useApi(isAdmin ? `supplier:${id}:signals` : null, () =>
+    unwrap(api.GET("/api/v1/proveedores/{id}/senales", { params: { path: { id } } })),
+  );
   const [reevaluating, setReevaluating] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -43,14 +52,13 @@ export function SupplierDetailView({ id, base }: { id: string; base: "minera" | 
   const sj = latest.find((e) => e.regime === "SanJuan2827M");
   const rigi = latest.find((e) => e.regime === "Rigi");
   const expiringSoon = findings.some((f) => f.code === "DOC_POR_VENCER");
-  const isAdmin = session?.role === "Admin";
 
   async function reevaluate() {
     setReevaluating(true);
     setActionError(null);
     try {
       await unwrap(api.POST("/api/v1/proveedores/{id}/reevaluar", { params: { path: { id } } }));
-      await reload();
+      await Promise.all([reload(), gap.reload()]);
     } catch (err) {
       setActionError(errorMessage(err));
     } finally {
@@ -103,11 +111,19 @@ export function SupplierDetailView({ id, base }: { id: string; base: "minera" | 
         </p>
       )}
 
+      {gap.data && <GapPanel gaps={gap.data} audience="buyer" />}
+
+      {signals.data && signals.data.length > 0 && (
+        <Panel title={`Señales a revisar (${signals.data.length})`} bodyClassName="">
+          <SignalsList signals={signals.data} />
+        </Panel>
+      )}
+
       <div className="grid items-start gap-5 lg:grid-cols-3">
         <ProfilePanel
           profile={profile}
           canEditRepromin={isAdmin}
-          onReprominUpdated={() => void reload()}
+          onReprominUpdated={() => void Promise.all([reload(), gap.reload()])}
         />
         <PayrollPanel payroll={latestPayroll} />
         <Panel title={`Validaciones (${findings.length})`}>

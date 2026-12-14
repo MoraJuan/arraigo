@@ -1,10 +1,13 @@
 import type {
   DocumentStatus,
   DocumentType,
+  EvidenceState,
   IibbJurisdiction,
   OrderType,
   Regime,
   ReprominStatus,
+  SignalKind,
+  SignalLevel,
   SiteType,
   SupplierCategory,
 } from "@/lib/api/types";
@@ -89,6 +92,29 @@ export const reprominLabel: Record<ReprominStatus, string> = {
 };
 
 export const severityLabel = { Error: "Error", Warning: "Advertencia" } as const;
+
+/** Where the data behind a rule comes from, and its state. */
+export const evidenceLabel: Record<EvidenceState, string> = {
+  Valid: "Documento vigente",
+  Missing: "Falta documento",
+  Expired: "Documento vencido",
+  InProcess: "En lectura o revisión",
+  Invalid: "Documento con errores",
+  Declared: "Declarado por la empresa",
+  Registry: "Registro provincial",
+};
+
+export const signalLevelLabel: Record<SignalLevel, string> = {
+  High: "Prioridad alta",
+  Medium: "Prioridad media",
+  Low: "Prioridad baja",
+};
+
+export const signalKindLabel: Record<SignalKind, string> = {
+  SharedEmployees: "Personal compartido",
+  SharedSite: "Domicilio compartido",
+  ResidentJump: "Salto de residentes",
+};
 
 /** Attribute keys returned in EvaluationDto.attributes. */
 export const attributeLabel: Record<string, string> = {

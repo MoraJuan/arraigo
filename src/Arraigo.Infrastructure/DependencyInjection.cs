@@ -3,6 +3,7 @@ using Amazon.Runtime;
 using Amazon.S3;
 
 using Arraigo.Application;
+using Arraigo.Application.Insights;
 using Arraigo.Application.Rules;
 using Arraigo.Domain.Documents;
 using Arraigo.Infrastructure.Extraction;
@@ -53,6 +54,7 @@ public static class DependencyInjection
         services.AddScoped<IUserDirectory, UserDirectory>();
 
         services.AddSingleton(configuration.GetSection("Validation").Get<ValidationOptions>() ?? new ValidationOptions());
+        services.AddSingleton(configuration.GetSection("RiskSignals").Get<RiskSignalOptions>() ?? new RiskSignalOptions());
 
         var rulesDir = ResolvePath(contentRoot, configuration["Rules:Directory"] ?? "rules");
         services.AddSingleton<IRuleEvaluator>(new RulesEngineEvaluator(RuleSetLoader.LoadDirectory(rulesDir)));

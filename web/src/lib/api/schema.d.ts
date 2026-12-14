@@ -397,6 +397,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/brecha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RegimeGapDto"][];
+                        "application/json": components["schemas"]["RegimeGapDto"][];
+                        "text/json": components["schemas"]["RegimeGapDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/proyectos": {
         parameters: {
             query?: never;
@@ -752,6 +789,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/proveedores/{id}/brecha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RegimeGapDto"][];
+                        "application/json": components["schemas"]["RegimeGapDto"][];
+                        "text/json": components["schemas"]["RegimeGapDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documentos/{id}": {
         parameters: {
             query?: never;
@@ -1010,6 +1086,125 @@ export interface paths {
                         "text/plain": components["schemas"]["RuleSetDefinition"];
                         "application/json": components["schemas"]["RuleSetDefinition"];
                         "text/json": components["schemas"]["RuleSetDefinition"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reglas/simulaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SimulationRequest"];
+                    "text/json": components["schemas"]["SimulationRequest"];
+                    "application/*+json": components["schemas"]["SimulationRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SimulationResultDto"];
+                        "application/json": components["schemas"]["SimulationResultDto"];
+                        "text/json": components["schemas"]["SimulationResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/senales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RiskSignalDto"][];
+                        "application/json": components["schemas"]["RiskSignalDto"][];
+                        "text/json": components["schemas"]["RiskSignalDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proveedores/{id}/senales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RiskSignalDto"][];
+                        "application/json": components["schemas"]["RiskSignalDto"][];
+                        "text/json": components["schemas"]["RiskSignalDto"][];
                     };
                 };
             };
@@ -1461,6 +1656,8 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** @enum {unknown} */
+        EvidenceState: "Valid" | "Missing" | "Expired" | "InProcess" | "Invalid" | "Declared" | "Registry";
         ExchangeRateDto: {
             /** Format: uuid */
             id: string;
@@ -1602,11 +1799,25 @@ export interface components {
         };
         /** @enum {unknown} */
         Regime: "SanJuan2827M" | "Rigi";
+        RegimeGapDto: {
+            regime: components["schemas"]["Regime"];
+            regimeName: string;
+            rulesVersion: string;
+            /** Format: date */
+            referenceDate: string;
+            isLocal: boolean;
+            rules: components["schemas"]["RuleGapDto"][];
+        };
         RegisterSupplierRequest: {
             email: string;
             password: string;
             cuit: string;
             legalName: string;
+        };
+        RelatedSupplierDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         ReprominImportResultDto: {
             /** Format: int32 */
@@ -1622,6 +1833,17 @@ export interface components {
             approve: boolean;
             rejectReason: null | string;
         };
+        RiskSignalDto: {
+            /** Format: uuid */
+            supplierId: string;
+            supplierName: string;
+            kind: components["schemas"]["SignalKind"];
+            level: components["schemas"]["SignalLevel"];
+            title: string;
+            detail: string;
+            related: components["schemas"]["RelatedSupplierDto"][];
+            evidence: string[];
+        };
         RuleDefinition: {
             name: string;
             label: string;
@@ -1631,6 +1853,22 @@ export interface components {
             unit: null | string;
             passMessage: string;
             failMessage: string;
+            evidence?: null | string;
+            remedy?: null | string;
+        };
+        RuleGapDto: {
+            rule: string;
+            label: string;
+            passed: boolean;
+            observed: null | string;
+            required: null | string;
+            unit: null | string;
+            message: string;
+            evidence: components["schemas"]["EvidenceState"];
+            evidenceDocument: null | components["schemas"]["DocumentType"];
+            actions: string[];
+            margin: null | string;
+            atLimit: boolean;
         };
         RuleOutcome: {
             rule: string;
@@ -1681,6 +1919,89 @@ export interface components {
         };
         /** @enum {unknown} */
         Severity: "Error" | "Warning";
+        /** @enum {unknown} */
+        SignalKind: "SharedEmployees" | "SharedSite" | "ResidentJump";
+        /** @enum {unknown} */
+        SignalLevel: "High" | "Medium" | "Low";
+        SimulatedProjectDto: {
+            /** Format: uuid */
+            projectId: string;
+            projectName: string;
+            miningCompany: string;
+            /** Format: int32 */
+            orders: number;
+            /** Format: double */
+            totalArs: number;
+            /** Format: double */
+            localArsInForce: number;
+            /** Format: double */
+            localArsInScenario: number;
+            /** Format: double */
+            pctInForce: null | number;
+            /** Format: double */
+            pctInScenario: null | number;
+            /** Format: double */
+            targetInForce: null | number;
+            /** Format: double */
+            targetInScenario: null | number;
+        };
+        SimulatedSupplierDto: {
+            /** Format: uuid */
+            supplierId: string;
+            name: string;
+            localInForce: boolean;
+            localInScenario: boolean;
+            reasons: string[];
+        };
+        SimulationParameterDto: {
+            name: string;
+            label: string;
+            unit: null | string;
+            /** Format: double */
+            inForce: null | number;
+            /** Format: double */
+            scenario: number;
+        };
+        SimulationRequest: {
+            regime: components["schemas"]["Regime"];
+            baseVersion: null | string;
+            parameters: null | {
+                [key: string]: number;
+            };
+            disabledRules: null | string[];
+        };
+        SimulationResultDto: {
+            regime: components["schemas"]["Regime"];
+            regimeName: string;
+            inForceVersion: string;
+            scenarioBaseVersion: string;
+            /** Format: date */
+            referenceDate: string;
+            /** Format: date */
+            ordersFrom: string;
+            /** Format: date */
+            ordersTo: string;
+            /** Format: int32 */
+            suppliersEvaluated: number;
+            /** Format: int32 */
+            localInForce: number;
+            /** Format: int32 */
+            localInScenario: number;
+            parameters: components["schemas"]["SimulationParameterDto"][];
+            rules: components["schemas"]["SimulationRuleDto"][];
+            changed: components["schemas"]["SimulatedSupplierDto"][];
+            projects: components["schemas"]["SimulatedProjectDto"][];
+        };
+        SimulationRuleDto: {
+            rule: string;
+            label: string;
+            inForce: boolean;
+            applied: boolean;
+            /** Format: int32 */
+            failingInForce: null | number;
+            /** Format: int32 */
+            failingInScenario: null | number;
+        };
         /** @enum {unknown} */
         SiteType: "None" | "Workshop" | "Warehouse" | "Office";
         /** @enum {unknown} */

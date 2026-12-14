@@ -11,6 +11,7 @@ using Arraigo.Application.Documents;
 using Arraigo.Application.Suppliers;
 using Arraigo.Domain;
 using Arraigo.Domain.Common;
+using Arraigo.Domain.Documents;
 using Arraigo.Domain.Locality;
 using Arraigo.Infrastructure;
 using Arraigo.Infrastructure.Identity;
@@ -111,7 +112,7 @@ await using (var scope = host.Services.CreateAsyncScope())
 
 // ---- 3. Suppliers, documents and evaluations -------------------------------------------------
 var specs = Suppliers.All(today);
-var factory = new DemoDocuments(demoDocs, today, random);
+var factory = new DemoDocuments(demoDocs, today, random, specs);
 var supplierIds = new Dictionary<string, Guid>();
 
 foreach (var spec in specs)
@@ -133,9 +134,10 @@ foreach (var spec in specs)
     var documents = factory.Build(spec, supplier.Cuit, cuits.Next("30"));
 
     // Monthly history: what the supplier looked like on the first day of each of the last 12 months.
+    // The demo supplier has none: it starts the demo with no documents and no verdict.
     var assessment = sp.GetRequiredService<SupplierAssessmentService>();
     var start = new DateOnly(today.Year, today.Month, 1).AddMonths(-12);
-    for (var month = start; month < today; month = month.AddMonths(1))
+    for (var month = start; month < today && spec.DemoUserEmail is null; month = month.AddMonths(1))
     {
         foreach (var regime in Enum.GetValues<Regime>())
         {
@@ -164,6 +166,11 @@ foreach (var spec in specs)
     }
 
     var evaluations = await assessment.AssessAsync(supplier.Id, CancellationToken.None);
+
+    // Six months of payroll history before the current period (the current one comes from the uploaded DDJJ).
+    var payroll = (PayrollDeclarationData)documents.Single(d => d.Type == DocumentType.PayrollDeclaration).Data;
+    db.PayrollSnapshots.AddRange(factory.History(spec, supplier.Id, payroll, months: 6, clock.GetUtcNow()));
+    await db.SaveChangesAsync();
     log.LogInformation("{Profile,-14} {Name,-45} SJ={SJ,-5} RIGI={Rigi}", spec.Profile, spec.Name,
         evaluations.Single(e => e.Regime == Regime.SanJuan2827M).IsLocal, evaluations.Single(e => e.Regime == Regime.Rigi).IsLocal);
 }
@@ -227,7 +234,7 @@ return;
 
 static LocalityFacts HistoricalFacts(SupplierSpec spec, DateOnly month)
 {
-    var residentPct = spec.LocalSince is { } since && month < since ? 70m : spec.ResidentPct;
+    var residentPct = (decimal)spec.ResidentPctAt(month);
     return new LocalityFacts
     {
         ReprominRegistered = spec.Repromin == ReprominStatus.Registered,

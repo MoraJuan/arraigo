@@ -3,6 +3,7 @@
 import {
   BellRing,
   BookOpenText,
+  FlaskConical,
   Building2,
   ChartLine,
   ClipboardCheck,
@@ -10,6 +11,7 @@ import {
   History,
   Landmark,
   LogOut,
+  Radar,
   ReceiptText,
   Scale,
   Search,
@@ -53,7 +55,9 @@ const NAV: Record<Role, NavItem[]> = {
     { href: "/admin/revision", label: "Revisión", icon: ClipboardCheck },
     { href: "/admin/proveedores", label: "Proveedores", icon: Users },
     { href: "/admin/mineras", label: "Mineras", icon: Landmark },
+    { href: "/admin/senales", label: "Señales", icon: Radar },
     { href: "/admin/reglas", label: "Reglas", icon: BookOpenText },
+    { href: "/admin/simulador", label: "Simulador", icon: FlaskConical },
     { href: "/admin/auditoria", label: "Auditoría", icon: History },
   ],
 };

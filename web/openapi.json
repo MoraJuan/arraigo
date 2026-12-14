@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:5299/"
+      "url": "http://localhost:5200/"
     }
   ],
   "paths": {
@@ -412,6 +412,44 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/EvaluationDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/brecha": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RegimeGapDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RegimeGapDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RegimeGapDto"
                   }
                 }
               }
@@ -897,6 +935,55 @@
         }
       }
     },
+    "/api/v1/proveedores/{id}/brecha": {
+      "get": {
+        "tags": [
+          "Mining"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RegimeGapDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RegimeGapDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RegimeGapDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/documentos/{id}": {
       "get": {
         "tags": [
@@ -1174,6 +1261,142 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RuleSetDefinition"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reglas/simulaciones": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationResultDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationResultDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/senales": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RiskSignalDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RiskSignalDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RiskSignalDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/proveedores/{id}/senales": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RiskSignalDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RiskSignalDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RiskSignalDto"
+                  }
                 }
               }
             }
@@ -2170,6 +2393,17 @@
           }
         }
       },
+      "EvidenceState": {
+        "enum": [
+          "Valid",
+          "Missing",
+          "Expired",
+          "InProcess",
+          "Invalid",
+          "Declared",
+          "Registry"
+        ]
+      },
       "ExchangeRateDto": {
         "required": [
           "id",
@@ -2637,6 +2871,41 @@
           "Rigi"
         ]
       },
+      "RegimeGapDto": {
+        "required": [
+          "regime",
+          "regimeName",
+          "rulesVersion",
+          "referenceDate",
+          "isLocal",
+          "rules"
+        ],
+        "type": "object",
+        "properties": {
+          "regime": {
+            "$ref": "#/components/schemas/Regime"
+          },
+          "regimeName": {
+            "type": "string"
+          },
+          "rulesVersion": {
+            "type": "string"
+          },
+          "referenceDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "isLocal": {
+            "type": "boolean"
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleGapDto"
+            }
+          }
+        }
+      },
       "RegisterSupplierRequest": {
         "required": [
           "email",
@@ -2656,6 +2925,22 @@
             "type": "string"
           },
           "legalName": {
+            "type": "string"
+          }
+        }
+      },
+      "RelatedSupplierDto": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
             "type": "string"
           }
         }
@@ -2714,6 +2999,52 @@
           }
         }
       },
+      "RiskSignalDto": {
+        "required": [
+          "supplierId",
+          "supplierName",
+          "kind",
+          "level",
+          "title",
+          "detail",
+          "related",
+          "evidence"
+        ],
+        "type": "object",
+        "properties": {
+          "supplierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplierName": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SignalKind"
+          },
+          "level": {
+            "$ref": "#/components/schemas/SignalLevel"
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "related": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RelatedSupplierDto"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "RuleDefinition": {
         "required": [
           "name",
@@ -2756,6 +3087,95 @@
           },
           "failMessage": {
             "type": "string"
+          },
+          "evidence": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "remedy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RuleGapDto": {
+        "required": [
+          "rule",
+          "label",
+          "passed",
+          "observed",
+          "required",
+          "unit",
+          "message",
+          "evidence",
+          "evidenceDocument",
+          "actions",
+          "margin",
+          "atLimit"
+        ],
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "observed": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "required": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/EvidenceState"
+          },
+          "evidenceDocument": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DocumentType"
+              }
+            ]
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "margin": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "atLimit": {
+            "type": "boolean"
           }
         }
       },
@@ -2950,6 +3370,317 @@
           "Error",
           "Warning"
         ]
+      },
+      "SignalKind": {
+        "enum": [
+          "SharedEmployees",
+          "SharedSite",
+          "ResidentJump"
+        ]
+      },
+      "SignalLevel": {
+        "enum": [
+          "High",
+          "Medium",
+          "Low"
+        ]
+      },
+      "SimulatedProjectDto": {
+        "required": [
+          "projectId",
+          "projectName",
+          "miningCompany",
+          "orders",
+          "totalArs",
+          "localArsInForce",
+          "localArsInScenario",
+          "pctInForce",
+          "pctInScenario",
+          "targetInForce",
+          "targetInScenario"
+        ],
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "miningCompany": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalArs": {
+            "type": "number",
+            "format": "double"
+          },
+          "localArsInForce": {
+            "type": "number",
+            "format": "double"
+          },
+          "localArsInScenario": {
+            "type": "number",
+            "format": "double"
+          },
+          "pctInForce": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "pctInScenario": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "targetInForce": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "targetInScenario": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "SimulatedSupplierDto": {
+        "required": [
+          "supplierId",
+          "name",
+          "localInForce",
+          "localInScenario",
+          "reasons"
+        ],
+        "type": "object",
+        "properties": {
+          "supplierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "localInForce": {
+            "type": "boolean"
+          },
+          "localInScenario": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SimulationParameterDto": {
+        "required": [
+          "name",
+          "label",
+          "unit",
+          "inForce",
+          "scenario"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "inForce": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "scenario": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "SimulationRequest": {
+        "required": [
+          "regime",
+          "baseVersion",
+          "parameters",
+          "disabledRules"
+        ],
+        "type": "object",
+        "properties": {
+          "regime": {
+            "$ref": "#/components/schemas/Regime"
+          },
+          "baseVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "parameters": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "disabledRules": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SimulationResultDto": {
+        "required": [
+          "regime",
+          "regimeName",
+          "inForceVersion",
+          "scenarioBaseVersion",
+          "referenceDate",
+          "ordersFrom",
+          "ordersTo",
+          "suppliersEvaluated",
+          "localInForce",
+          "localInScenario",
+          "parameters",
+          "rules",
+          "changed",
+          "projects"
+        ],
+        "type": "object",
+        "properties": {
+          "regime": {
+            "$ref": "#/components/schemas/Regime"
+          },
+          "regimeName": {
+            "type": "string"
+          },
+          "inForceVersion": {
+            "type": "string"
+          },
+          "scenarioBaseVersion": {
+            "type": "string"
+          },
+          "referenceDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "ordersFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "ordersTo": {
+            "type": "string",
+            "format": "date"
+          },
+          "suppliersEvaluated": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "localInForce": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "localInScenario": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "parameters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SimulationParameterDto"
+            }
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SimulationRuleDto"
+            }
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SimulatedSupplierDto"
+            }
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SimulatedProjectDto"
+            }
+          }
+        }
+      },
+      "SimulationRuleDto": {
+        "required": [
+          "rule",
+          "label",
+          "inForce",
+          "applied",
+          "failingInForce",
+          "failingInScenario"
+        ],
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "inForce": {
+            "type": "boolean"
+          },
+          "applied": {
+            "type": "boolean"
+          },
+          "failingInForce": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "failingInScenario": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
       },
       "SiteType": {
         "enum": [

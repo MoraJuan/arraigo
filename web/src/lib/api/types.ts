@@ -36,6 +36,12 @@ export type PayrollSnapshot = Schemas["PayrollSnapshotDto"];
 export type ExpiryAlert = Schemas["ExpiryAlertDto"];
 export type RuleSetSummary = Schemas["RuleSetSummaryDto"];
 export type RuleSetDefinition = Schemas["RuleSetDefinition"];
+export type RegimeGap = Schemas["RegimeGapDto"];
+export type RuleGap = Schemas["RuleGapDto"];
+export type SimulationRequest = Schemas["SimulationRequest"];
+export type SimulationResult = Schemas["SimulationResultDto"];
+export type SimulatedProject = Schemas["SimulatedProjectDto"];
+export type RiskSignal = Schemas["RiskSignalDto"];
 
 // .NET adds `null` to an enum schema when any property uses it as nullable; the enum itself never is.
 export type DocumentType = NonNullable<Schemas["DocumentType"]>;
@@ -47,3 +53,6 @@ export type IibbJurisdiction = NonNullable<Schemas["IibbJurisdiction"]>;
 export type SupplierCategory = NonNullable<Schemas["SupplierCategory"]>;
 export type OrderType = NonNullable<Schemas["OrderType"]>;
 export type ReprominStatus = NonNullable<Schemas["ReprominStatus"]>;
+export type EvidenceState = NonNullable<Schemas["EvidenceState"]>;
+export type SignalKind = NonNullable<Schemas["SignalKind"]>;
+export type SignalLevel = NonNullable<Schemas["SignalLevel"]>;

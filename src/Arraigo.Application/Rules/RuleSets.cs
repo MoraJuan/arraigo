@@ -12,7 +12,9 @@ public sealed record RuleDefinition(
     string? Parameter,
     string? Unit,
     string PassMessage,
-    string FailMessage);
+    string FailMessage,
+    string? Evidence = null,
+    string? Remedy = null);
 
 /// <summary>A versioned set of rules for a regime, valid from a date (and optionally until a date).</summary>
 public sealed record RuleSetDefinition(
@@ -47,6 +49,12 @@ public interface IRuleEvaluator
 
     /// <summary>Evaluates the facts with the rule-set version in force on <paramref name="referenceDate"/>.</summary>
     Task<RuleEvaluationResult> EvaluateAsync(Regime regime, LocalityFacts facts, DateOnly referenceDate, CancellationToken ct = default);
+
+    /// <summary>
+    /// Evaluates the facts with an explicit rule set, which may not be one of the loaded versions
+    /// (a simulated scenario with other thresholds or fewer rules).
+    /// </summary>
+    Task<RuleEvaluationResult> EvaluateAsync(RuleSetDefinition ruleSet, LocalityFacts facts, CancellationToken ct = default);
 }
 
 public static class RuleSetSelector

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="72" viewBox="0 0 300 72" role="img" aria-label="Arraigo">
+  <rect x="4" y="8" width="56" height="56" rx="12" fill="#EA7A3F"/>
+  <text x="32" y="47" text-anchor="middle" font-family="ui-monospace, 'Geist Mono', 'SFMono-Regular', Consolas, monospace" font-size="30" font-weight="700" fill="#FFFFFF">A</text>
+  <text x="80" y="50" font-family="'Geist', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="40" font-weight="650" letter-spacing="-1" fill="#EDEAE4">Arraigo</text>
+</svg>

@@ -18,7 +18,10 @@ public sealed class PayrollSnapshot
 
     public DateTimeOffset CreatedAt { get; private set; }
 
-    public decimal ResidentPct => TotalEmployees == 0 ? 0 : Math.Round(100m * ResidentsInSanJuan / TotalEmployees, 2);
+    public decimal ResidentPct => Percentage(ResidentsInSanJuan, TotalEmployees);
+
+    /// <summary>Share of San Juan residents, rounded to two decimals: the value the rules compare.</summary>
+    public static decimal Percentage(int residents, int total) => total == 0 ? 0 : Math.Round(100m * residents / total, 2);
 
     public static PayrollSnapshot From(Guid supplierId, PayrollDeclarationData data, DateTimeOffset at)
     {

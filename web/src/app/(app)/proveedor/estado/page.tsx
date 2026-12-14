@@ -4,6 +4,7 @@ import { ArrowRight, Clock, Scale } from "lucide-react";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { CardsSkeleton, EmptyState, ErrorState } from "@/components/states";
+import { GapPanel } from "@/components/suppliers/gap-panel";
 import { Button } from "@/components/ui/button";
 import { RegimesView, latestByRegime } from "@/components/verdict-card";
 import { useApi } from "@/hooks/use-api";
@@ -35,6 +36,7 @@ function fixLinkFor(outcome: RuleOutcome) {
 export default function MyStatusPage() {
   const evaluations = useApi("me:evaluations", () => unwrap(api.GET("/api/v1/me/evaluaciones")));
   const documents = useApi("me:documents", () => unwrap(api.GET("/api/v1/me/documentos")));
+  const gap = useApi("me:gap", () => unwrap(api.GET("/api/v1/me/brecha")));
 
   const expiringDocs = currentDocuments(documents.data ?? []).filter(
     (d) => d.expiresOn && daysUntil(d.expiresOn) >= 0 && daysUntil(d.expiresOn) <= 15,
@@ -73,7 +75,7 @@ export default function MyStatusPage() {
         <CardsSkeleton count={2} className="md:grid-cols-2" />
       ) : evaluations.error ? (
         <ErrorState message={evaluations.error} onRetry={evaluations.reload} />
-      ) : latest.length === 0 ? (
+      ) : latest.length === 0 && !gap.data ? (
         <EmptyState
           icon={<Scale className="size-6" strokeWidth={1.5} />}
           title="Todavía no hay evaluaciones"
@@ -85,23 +87,28 @@ export default function MyStatusPage() {
           }
         />
       ) : (
-        <RegimesView
-          evaluations={latest}
-          expiringSoon={expiringSoon}
-          actionForOutcome={(outcome) => {
-            const link = fixLinkFor(outcome);
-            if (!link) return null;
-            return (
-              <Link
-                href={link.href}
-                className="text-brand inline-flex shrink-0 items-center gap-1 text-xs font-medium hover:underline"
-              >
-                {link.label}
-                <ArrowRight className="size-3" strokeWidth={1.75} />
-              </Link>
-            );
-          }}
-        />
+        <div className="space-y-6">
+          {gap.data && <GapPanel gaps={gap.data} audience="supplier" />}
+          {latest.length > 0 && (
+            <RegimesView
+              evaluations={latest}
+              expiringSoon={expiringSoon}
+              actionForOutcome={(outcome) => {
+                const link = fixLinkFor(outcome);
+                if (!link) return null;
+                return (
+                  <Link
+                    href={link.href}
+                    className="text-brand inline-flex shrink-0 items-center gap-1 text-xs font-medium hover:underline"
+                  >
+                    {link.label}
+                    <ArrowRight className="size-3" strokeWidth={1.75} />
+                  </Link>
+                );
+              }}
+            />
+          )}
+        </div>
       )}
     </div>
   );

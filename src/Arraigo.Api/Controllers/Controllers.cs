@@ -4,6 +4,7 @@ using Arraigo.Application.Admin;
 using Arraigo.Application.Alerts;
 using Arraigo.Application.Dashboard;
 using Arraigo.Application.Documents;
+using Arraigo.Application.Insights;
 using Arraigo.Application.Orders;
 using Arraigo.Application.Review;
 using Arraigo.Application.Rules;
@@ -56,7 +57,8 @@ public sealed class AuthController(AuthService auth, HttpCurrentUser currentUser
 [ApiController]
 [Route("api/v1/me")]
 [Authorize(Roles = Roles.Supplier)]
-public sealed class MeController(HttpCurrentUser user, SupplierService suppliers, DocumentService documents) : ControllerBase
+public sealed class MeController(HttpCurrentUser user, SupplierService suppliers, DocumentService documents, LocalityGapService gaps)
+    : ControllerBase
 {
     [HttpGet("proveedor")]
     public Task<SupplierProfileDto> GetProfile(CancellationToken ct) => suppliers.GetProfileAsync(user.RequireOrganization(), ct);
@@ -92,6 +94,10 @@ public sealed class MeController(HttpCurrentUser user, SupplierService suppliers
     [HttpGet("evaluaciones")]
     public Task<IReadOnlyList<EvaluationDto>> Evaluations(CancellationToken ct) =>
         suppliers.LatestEvaluationsAsync(user.RequireOrganization(), ct);
+
+    /// <summary>What is missing to qualify as local under each regime, rule by rule.</summary>
+    [HttpGet("brecha")]
+    public Task<IReadOnlyList<RegimeGapDto>> Gap(CancellationToken ct) => gaps.GetAsync(user.RequireOrganization(), ct);
 }
 
 [ApiController]
@@ -104,7 +110,8 @@ public sealed class MiningController(
     PurchaseOrderService orders,
     ExchangeRateService exchangeRates,
     AlertService alerts,
-    DocumentService documents) : ControllerBase
+    DocumentService documents,
+    LocalityGapService gaps) : ControllerBase
 {
     [HttpGet("proyectos")]
     [Authorize(Roles = Roles.Mining)]
@@ -151,6 +158,9 @@ public sealed class MiningController(
     [HttpGet("proveedores/{id:guid}")]
     public Task<SupplierDetailDto> Supplier(Guid id, CancellationToken ct) => suppliers.GetDetailAsync(id, ct);
 
+    [HttpGet("proveedores/{id:guid}/brecha")]
+    public Task<IReadOnlyList<RegimeGapDto>> SupplierGap(Guid id, CancellationToken ct) => gaps.GetAsync(id, ct);
+
     [HttpGet("documentos/{id:guid}")]
     public Task<DocumentDetailDto> Document(Guid id, CancellationToken ct) => documents.GetAsync(id, null, ct);
 
@@ -174,7 +184,9 @@ public sealed class AdminController(
     ReprominService repromin,
     AdminService admin,
     ExchangeRateService exchangeRates,
-    IRuleEvaluator rules) : ControllerBase
+    IRuleEvaluator rules,
+    RegulatorySimulator simulator,
+    RiskSignalService signals) : ControllerBase
 {
     [HttpGet("revision/documentos")]
     public Task<IReadOnlyList<DocumentSummaryWithSupplierDto>> Queue(CancellationToken ct) => review.QueueAsync(ct);
@@ -190,6 +202,16 @@ public sealed class AdminController(
     [HttpGet("reglas/{regimen}/{version}")]
     public ActionResult<RuleSetDefinition> RuleSet(Regime regimen, string version) =>
         rules.RuleSets.FirstOrDefault(s => s.Regime == regimen && s.Version == version) is { } set ? set : NotFound();
+
+    /// <summary>Re-evaluates every supplier under a modified rule set. Read-only: stored evaluations do not change.</summary>
+    [HttpPost("reglas/simulaciones")]
+    public Task<SimulationResultDto> Simulate(SimulationRequest request, CancellationToken ct) => simulator.RunAsync(request, ct);
+
+    [HttpGet("senales")]
+    public Task<IReadOnlyList<RiskSignalDto>> Signals(CancellationToken ct) => signals.ListAsync(null, ct);
+
+    [HttpGet("proveedores/{id:guid}/senales")]
+    public Task<IReadOnlyList<RiskSignalDto>> SupplierSignals(Guid id, CancellationToken ct) => signals.ListAsync(id, ct);
 
     [HttpPost("proveedores/{id:guid}/reevaluar")]
     public Task<IReadOnlyList<EvaluationDto>> Reassess(Guid id, CancellationToken ct) => review.ReassessAsync(id, user.UserId, ct);

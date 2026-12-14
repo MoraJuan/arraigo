@@ -63,6 +63,7 @@ sequenceDiagram
 - **Las evaluaciones son inmutables.** `ArraigoDbContext` lanza una excepción si se intenta modificar o borrar una. El tablero calcula cada orden de compra con la evaluación vigente en su fecha, así que un cambio de reglas no reescribe el pasado.
 - **Solo cuentan los documentos confiables.** Un documento vencido, con un error de coherencia o pendiente de revisión no aporta hechos.
 - **Los logs no llevan contenido.** Solo se registran ids y estados, nunca datos extraídos.
+- **Brecha, señales y simulador no escriben nada.** Los tres reconstruyen los hechos desde los documentos guardados (`SupplierFactsLoader`) y consultan el mismo `IRuleEvaluator` que la evaluación real (ADR-014 a 016).
 - **Hay un extractor intercambiable.** `Fake` (por hash del archivo) sirve para la demo y los tests, y `Llm` usa la Claude API con salida estructurada (ADR-011).
 
 ## Seguridad

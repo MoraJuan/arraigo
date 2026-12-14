@@ -14,8 +14,10 @@
       "label": "Domicilio o residencia en Argentina",
       "expression": "f.DomiciledInArgentina == true",
       "fact": "DomiciledInArgentina",
+      "evidence": "ArcaCertificate",
       "passMessage": "Tiene domicilio fiscal en Argentina.",
-      "failMessage": "No acredita domicilio fiscal en Argentina (falta la constancia de ARCA o el domicilio no es argentino)."
+      "failMessage": "No acredita domicilio fiscal en Argentina (falta la constancia de ARCA o el domicilio no es argentino).",
+      "remedy": "Subí una constancia de inscripción de ARCA reciente con domicilio fiscal en Argentina."
     }
   ]
 }

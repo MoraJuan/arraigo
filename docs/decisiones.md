@@ -58,3 +58,18 @@ ADR cortos: contexto → decisión → consecuencia. Los más nuevos van abajo.
 - **Contexto:** guardar el JWT en `localStorage` lo exponía ante un eventual XSS.
 - **Decisión:** la API emite el JWT en una cookie `HttpOnly` (`arraigo_token`, `SameSite=Lax` en local o configurable a `None` en cross-site HTTPS, `Secure` fuera de desarrollo) al hacer login o registro, expone `GET /api/v1/auth/me` para hidratar metadatos de sesión sin devolver el token y `POST /api/v1/auth/logout` para limpiar la cookie. El header `Authorization: Bearer` sigue soportado para Swagger y clientes API.
 - **Consecuencia:** el JWT nunca es accesible desde `window.localStorage` ni `document.cookie` en el navegador. El frontend envía `credentials: "include"` y redirige a `/login?expirada=1` ante un 401.
+
+## ADR-014 · El simulador re-evalúa con el mismo motor y no persiste nada
+- **Contexto:** para anticipar el efecto de un cambio normativo hace falta evaluar a todos los proveedores con reglas que todavía no existen. Escribir esas evaluaciones rompería la inmutabilidad del historial.
+- **Decisión:** `IRuleEvaluator` acepta un `RuleSetDefinition` arbitrario. El escenario es una versión existente con umbrales cambiados o reglas desactivadas; los parámetros viajan al motor en tiempo de ejecución, así que solo cambia el workflow compilado cuando cambian las expresiones. El impacto por proyecto clasifica las órdenes de los últimos 12 meses con el estado actual de cada proveedor en las dos columnas, para aislar el efecto de la regla.
+- **Consecuencia:** el porcentaje "hoy" del simulador puede diferir del tablero, que usa el estado de cada proveedor en la fecha de cada orden. La pantalla lo aclara. Con 40 proveedores el cálculo tarda milisegundos; con miles convendría cachear los hechos por proveedor.
+
+## ADR-015 · La brecha se calcula consultando al motor, no con fórmulas paralelas
+- **Contexto:** decir "te faltan 4 empleados residentes" con una fórmula propia arriesga que el número no coincida con el veredicto (redondeo a dos decimales, `>=` contra `>`, cambios futuros en la expresión).
+- **Decisión:** `LocalityGapCalculator` busca, con búsqueda binaria, la menor cantidad de altas o de domicilios actualizados que hace pasar la regla, evaluando el mismo `RuleSetDefinition` con hechos modificados. El documento del que depende cada regla y la acción sugerida viven en el JSON de reglas (`evidence`, `remedy`).
+- **Consecuencia:** si cambia un umbral o una expresión, la brecha se ajusta sola. El supuesto es que el resultado es monótono en la cantidad de personas, lo que vale para reglas de mínimo.
+
+## ADR-016 · Señales entre proveedores: alertas para una persona, solo para el administrador
+- **Contexto:** cruzar nóminas y habilitaciones de distintas empresas detecta patrones de arraigo simulado, pero cada patrón tiene explicaciones legítimas (pluriempleo, parque industrial, una contratación real).
+- **Decisión:** las señales nunca cambian una evaluación. Tienen prioridad alta, media o baja según cuánto podrían inflar el cumplimiento. Los umbrales están en `RiskSignals` (appsettings) y el mínimo de residentes se lee de la regla vigente. Solo el rol `Admin` las ve, porque la evidencia incluye CUIL de empleados de otras empresas (Ley 25.326 de datos personales).
+- **Consecuencia:** se calculan en cada consulta sobre toda la población. Con decenas de miles de empleados convendría materializarlas en un job nocturno.

@@ -29,8 +29,14 @@ public sealed class RulesEngineEvaluator(IReadOnlyList<RuleSetDefinition> ruleSe
         var set = RuleSetSelector.Select(ruleSets, regime, referenceDate)
             ?? throw new InvalidOperationException(
                 $"No hay reglas vigentes de {regime} al {referenceDate:dd/MM/yyyy}.");
+        return await EvaluateAsync(set, facts, ct);
+    }
 
-        var workflowName = $"{set.Regime}-{set.Version}";
+    public async Task<RuleEvaluationResult> EvaluateAsync(RuleSetDefinition set, LocalityFacts facts, CancellationToken ct = default)
+    {
+        // Parameters travel at execution time, so the compiled workflow depends only on the expressions:
+        // a scenario that only changes thresholds reuses the engine of its base version.
+        var workflowName = $"{set.Regime}-{set.Version}-{string.Join('|', set.Rules.Select(r => r.Name + ":" + r.Expression))}";
         var engine = _engines.GetOrAdd(workflowName, _ => BuildEngine(workflowName, set));
 
         var results = await engine.ExecuteAllRulesAsync(workflowName,

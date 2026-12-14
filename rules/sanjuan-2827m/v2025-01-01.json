@@ -19,24 +19,30 @@
       "label": "Inscripción vigente en RE.PRO.MIN.",
       "expression": "f.ReprominRegistered == true",
       "fact": "ReprominRegistered",
+      "evidence": "Repromin",
       "passMessage": "Inscripto en RE.PRO.MIN.",
-      "failMessage": "No figura con inscripción vigente en RE.PRO.MIN."
+      "failMessage": "No figura con inscripción vigente en RE.PRO.MIN.",
+      "remedy": "Tramitá la inscripción en el RE.PRO.MIN. ante el Ministerio de Minería de San Juan. Arraigo consulta el registro en cada evaluación."
     },
     {
       "name": "EstablecimientoEnSanJuan",
       "label": "Establecimiento habilitado en San Juan",
       "expression": "f.HasOperationalSiteInSanJuan == true",
       "fact": "HasOperationalSiteInSanJuan",
+      "evidence": "SiteLicense",
       "passMessage": "Acredita un establecimiento habilitado en San Juan.",
-      "failMessage": "No acredita un establecimiento habilitado (taller, depósito u oficina) en San Juan."
+      "failMessage": "No acredita un establecimiento habilitado (taller, depósito u oficina) en San Juan.",
+      "remedy": "Subí la habilitación municipal de un taller, depósito u oficina ubicado en San Juan."
     },
     {
       "name": "IibbEnSanJuan",
       "label": "Tributa Ingresos Brutos en San Juan",
       "expression": "f.PaysIibbInSanJuan == true",
       "fact": "PaysIibbInSanJuan",
+      "evidence": "IibbCertificate",
       "passMessage": "Tributa Ingresos Brutos en San Juan.",
-      "failMessage": "No tributa Ingresos Brutos en San Juan (ni local ni Convenio Multilateral con sede en San Juan)."
+      "failMessage": "No tributa Ingresos Brutos en San Juan (ni local ni Convenio Multilateral con sede en San Juan).",
+      "remedy": "Inscribite en Ingresos Brutos como contribuyente local de San Juan, o en Convenio Multilateral con sede en San Juan, y subí la constancia."
     },
     {
       "name": "EmpleadosResidentes",
@@ -45,8 +51,10 @@
       "fact": "ResidentEmployeesPct",
       "parameter": "minResidentEmployeesPct",
       "unit": "%",
+      "evidence": "PayrollDeclaration",
       "passMessage": "{observed}% de empleados residentes en San Juan (mínimo {required}%).",
-      "failMessage": "{observed}% de empleados residentes en San Juan (mínimo {required}%)."
+      "failMessage": "{observed}% de empleados residentes en San Juan (mínimo {required}%).",
+      "remedy": "Sumá personal con domicilio en San Juan, o corregí en la DDJJ de nómina los domicilios que hayan cambiado."
     },
     {
       "name": "CapitalLocal",
@@ -55,8 +63,10 @@
       "fact": "LocalCapitalPct",
       "parameter": "minLocalCapitalPct",
       "unit": "%",
+      "evidence": "Profile",
       "passMessage": "{observed}% del capital es sanjuanino (mínimo {required}%).",
-      "failMessage": "{observed}% del capital es de personas domiciliadas en San Juan (mínimo {required}%)."
+      "failMessage": "{observed}% del capital es de personas domiciliadas en San Juan (mínimo {required}%).",
+      "remedy": "El porcentaje sale de lo declarado en Empresa. Si cambió la composición societaria, actualizalo con el estatuto o la última acta como respaldo."
     }
   ]
 }

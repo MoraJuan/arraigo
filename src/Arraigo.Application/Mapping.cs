@@ -26,11 +26,13 @@ internal static class Mapping
         DocumentNames.Of(d.Type), d.OriginalFileName, d.ContentType, d.Status, d.UploadedAt, d.ExpiresOn, d.ExtractionConfidence,
         d.ProcessingError, Fields(d), d.ExtractedJson, d.Findings);
 
-    public static EvaluationDto ToDto(this LocalityEvaluation e) => new(e.Id, e.Regime, RegimeNames.Of(e.Regime) switch
+    public static string RegimeLabel(Regime regime) => RegimeNames.Of(regime) switch
     {
         "el RIGI" => "RIGI",
         var other => other,
-    }, e.RulesVersion, e.EvaluatedAt, e.ReferenceDate, e.IsLocal, e.Summary, e.Outcomes, e.Attributes);
+    };
+
+    public static EvaluationDto ToDto(this LocalityEvaluation e) => new(e.Id, e.Regime, RegimeLabel(e.Regime), e.RulesVersion, e.EvaluatedAt, e.ReferenceDate, e.IsLocal, e.Summary, e.Outcomes, e.Attributes);
 
     public static PayrollSnapshotDto ToDto(this PayrollSnapshot p) =>
         new(p.Period, p.TotalEmployees, p.ResidentsInSanJuan, p.ResidentPct, p.EmployeesByDepartment);
