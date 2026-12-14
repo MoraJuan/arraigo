@@ -24,7 +24,7 @@ public sealed class DocumentProcessor(
 {
     public const int MaxAttempts = 2;
 
-    public async Task ProcessAsync(Guid documentId, CancellationToken ct)
+    public async Task ProcessAsync(Guid documentId, CancellationToken ct, bool assess = true)
     {
         var doc = await db.Documents.FirstOrDefaultAsync(d => d.Id == documentId, ct);
         if (doc is null || doc.Status is not (DocumentStatus.Pending or DocumentStatus.Processing))
@@ -46,7 +46,11 @@ public sealed class DocumentProcessor(
                 doc.SetExtraction(data, result.FieldConfidence, options);
                 await db.SaveChangesAsync(ct);
                 logger.LogInformation("Documento {DocumentId} extraído (intento {Attempt})", doc.Id, doc.ExtractionAttempts);
-                await assessment.AssessAsync(doc.SupplierId, ct);
+                if (assess)
+                {
+                    await assessment.AssessAsync(doc.SupplierId, ct);
+                }
+
                 return;
             }
 

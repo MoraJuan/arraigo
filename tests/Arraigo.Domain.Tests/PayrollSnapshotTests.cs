@@ -25,7 +25,8 @@ public class PayrollSnapshotTests
         snapshot.ResidentPct.Should().Be(75m);
         snapshot.EmployeesByDepartment.Should().BeEquivalentTo(new Dictionary<string, int>
         {
-            ["Iglesia"] = 2, ["Rivadavia"] = 1,
+            ["Iglesia"] = 2,
+            ["Rivadavia"] = 1,
         });
     }
 

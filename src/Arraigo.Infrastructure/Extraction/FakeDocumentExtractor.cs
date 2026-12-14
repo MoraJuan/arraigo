@@ -17,7 +17,7 @@ namespace Arraigo.Infrastructure.Extraction;
 public sealed class FakeDocumentExtractor(string dataDirectory, ILogger<FakeDocumentExtractor> logger) : IDocumentExtractor
 {
     private readonly ConcurrentDictionary<string, string> _index = new();
-    private DateTime _indexedAt = DateTime.MinValue;
+    private readonly ConcurrentDictionary<string, byte> _indexedFiles = new(StringComparer.OrdinalIgnoreCase);
 
     public async Task<ExtractionResult> ExtractAsync(DocumentType type, Stream file, string contentType, CancellationToken ct)
     {
@@ -39,17 +39,17 @@ public sealed class FakeDocumentExtractor(string dataDirectory, ILogger<FakeDocu
 
     private string? FindSidecar(string hash)
     {
-        if (!_index.ContainsKey(hash) && DateTime.UtcNow - _indexedAt > TimeSpan.FromSeconds(5))
+        if (!_index.ContainsKey(hash))
         {
-            Reindex();
+            IndexNewFiles();
         }
 
         return _index.GetValueOrDefault(hash);
     }
 
-    private void Reindex()
+    /// <summary>Hashes only demo files not seen before, so repeated misses stay cheap.</summary>
+    private void IndexNewFiles()
     {
-        _indexedAt = DateTime.UtcNow;
         if (!Directory.Exists(dataDirectory))
         {
             return;
@@ -59,7 +59,7 @@ public sealed class FakeDocumentExtractor(string dataDirectory, ILogger<FakeDocu
                      .Where(f => !f.EndsWith(".json", StringComparison.OrdinalIgnoreCase)))
         {
             var sidecar = Path.Combine(Path.GetDirectoryName(pdf)!, Path.GetFileNameWithoutExtension(pdf) + ".extraction.json");
-            if (File.Exists(sidecar))
+            if (File.Exists(sidecar) && _indexedFiles.TryAdd(pdf, 0))
             {
                 using var stream = File.OpenRead(pdf);
                 _index[Convert.ToHexStringLower(SHA256.HashData(stream))] = sidecar;

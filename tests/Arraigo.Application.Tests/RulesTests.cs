@@ -54,10 +54,16 @@ public class RulesTests
     public void A_future_version_does_not_change_evaluations_of_earlier_dates()
     {
         var current = RuleSetSelector.Select(Sets, Regime.SanJuan2827M, Today)!;
-        var future = current with { Version = "2027-03-01", ValidFrom = new(2027, 3, 1), Parameters = new Dictionary<string, decimal>
+        var future = current with
         {
-            ["minResidentEmployeesPct"] = 95, ["minLocalCapitalPct"] = 51,
-        } };
+            Version = "2027-03-01",
+            ValidFrom = new(2027, 3, 1),
+            Parameters = new Dictionary<string, decimal>
+            {
+                ["minResidentEmployeesPct"] = 95,
+                ["minLocalCapitalPct"] = 51,
+            }
+        };
         var withFuture = Sets.Append(future).ToList();
 
         RuleSetSelector.Select(withFuture, Regime.SanJuan2827M, Today)!.Version.Should().Be("2026-12-02");
