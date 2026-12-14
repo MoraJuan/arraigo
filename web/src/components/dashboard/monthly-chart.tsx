@@ -1,5 +1,5 @@
 import type { MonthlyPoint } from "@/lib/api/types";
-import { formatArsCompact, formatMonth, formatPct } from "@/lib/format";
+import { formatMoneyCompact, formatMonth, formatPct } from "@/lib/format";
 
 const W = 720;
 const H = 260;
@@ -19,10 +19,12 @@ export function MonthlyChart({
   points,
   sanJuanTarget,
   rigiTarget,
+  currency = "ARS",
 }: {
   points: MonthlyPoint[];
   sanJuanTarget: number;
   rigiTarget?: number;
+  currency?: string;
 }) {
   const series: Series[] = [
     { key: "sanJuanPct", label: "Compras San Juan", color: "var(--brand)", target: sanJuanTarget },
@@ -99,7 +101,7 @@ export function MonthlyChart({
               rx={2}
               fill="var(--track)"
             >
-              <title>{`${formatMonth(p.month)}: ${formatArsCompact(p.total)} comprados`}</title>
+              <title>{`${formatMonth(p.month)}: ${formatMoneyCompact(p.total, currency)} comprados`}</title>
             </rect>
           );
         })}

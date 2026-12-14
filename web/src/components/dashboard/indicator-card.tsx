@@ -5,10 +5,10 @@ import Link from "next/link";
 import { LargeTargetBar } from "@/components/target-bar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { Indicator, SupplierImpact } from "@/lib/api/types";
-import { formatArsCompact, formatNumber, formatPct } from "@/lib/format";
+import { formatMoneyCompact, formatNumber, formatPct } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-export type IndicatorUnit = "ars" | "people";
+export type IndicatorUnit = "money" | "people";
 
 function toneFor(indicator: Indicator): "success" | "warning" | "danger" {
   if (indicator.meetsTarget) return "success";
@@ -20,18 +20,21 @@ export function IndicatorCard({
   title,
   indicator,
   unit,
+  currency = "ARS",
   laggards,
   supplierHref,
 }: {
   title: string;
   indicator: Indicator;
   unit: IndicatorUnit;
+  currency?: string;
   /** Suppliers that pull the indicator down (not local for this regime). */
   laggards?: SupplierImpact[];
   supplierHref: (id: string) => string;
 }) {
   const tone = toneFor(indicator);
-  const fmt = unit === "ars" ? formatArsCompact : formatNumber;
+  const fmt = (n: number) => (unit === "money" ? formatMoneyCompact(n, currency) : formatNumber(n));
+
   return (
     <article
       className={cn(
@@ -41,8 +44,8 @@ export function IndicatorCard({
       )}
     >
       <div className="space-y-4 p-5">
-        <header className="space-y-1">
-          <h3 className="font-semibold">{title}</h3>
+        <div className="space-y-1">
+          <h2 className="text-sm font-semibold">{title}</h2>
           <p className="text-muted-foreground text-xs">
             Meta <span className="font-mono">{formatPct(indicator.target, 0)}</span> · Actual{" "}
             <span
@@ -56,7 +59,7 @@ export function IndicatorCard({
               {formatPct(indicator.value)}
             </span>
           </p>
-        </header>
+        </div>
         <LargeTargetBar value={indicator.value} target={indicator.target} tone={tone} />
         <p className="text-muted-foreground font-mono text-xs">
           {fmt(indicator.numerator)} de {fmt(indicator.denominator)}
@@ -67,7 +70,7 @@ export function IndicatorCard({
 
       {laggards && laggards.length > 0 && (
         <Collapsible className="mt-auto border-t">
-          <CollapsibleTrigger className="group hover:bg-muted/50 flex w-full items-center justify-between px-5 py-3 text-sm font-medium">
+          <CollapsibleTrigger className="group hover:bg-muted/50 flex w-full items-center justify-between px-5 py-3 text-xs font-medium">
             Proveedores que bajan la meta ({laggards.length})
             <ChevronDown
               className="size-4 transition-transform group-data-[state=open]:rotate-180"
@@ -89,7 +92,7 @@ export function IndicatorCard({
                     <span className="truncate">{s.name}</span>
                   </Link>
                   <span className="text-danger shrink-0 font-mono text-xs">
-                    −{formatPct(s.sharePct)} del total
+                    −{formatPct(s.sharePct)}
                   </span>
                 </li>
               ))}

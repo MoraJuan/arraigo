@@ -41,16 +41,15 @@ export default function MyDocumentsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Expediente"
-        title="Mis documentos"
-        description="La IA lee cada documento, valida que sea coherente con el resto y actualiza tu estado en los dos regímenes."
+        title="Expediente"
+        description="Subí los 6 documentos respaldatorios para evaluar tu condición de proveedor local."
         actions={
           data &&
           (missing.length === 0 ? (
             <Chip tone="success">Expediente completo</Chip>
           ) : (
-            <Chip tone="warning">
-              Faltan <span className="font-mono">{missing.length}</span> de 6
+            <Chip tone="neutral">
+              <span className="font-mono">{6 - missing.length}/6</span> cargados
             </Chip>
           ))
         }
@@ -59,7 +58,7 @@ export default function MyDocumentsPage() {
       {error && !data && <ErrorState message={error} onRetry={reload} className="mb-6" />}
 
       <section className="mb-8">
-        <h2 className="section-title mb-3">Documentación requerida</h2>
+        <h2 className="mb-3 text-sm font-medium">Documentación requerida</h2>
         {loading ? (
           <CardsSkeleton count={6} />
         ) : (
@@ -130,7 +129,7 @@ export default function MyDocumentsPage() {
       </section>
 
       <section>
-        <h2 className="section-title mb-3">Historial de cargas</h2>
+        <h2 className="mb-3 text-sm font-medium">Historial de cargas</h2>
         {loading ? (
           <TableSkeleton rows={3} />
         ) : documents.length === 0 ? (

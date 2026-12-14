@@ -1,12 +1,14 @@
-import { Check, X } from "lucide-react";
+"use client";
+
+import { Check, Clock, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { ThinTargetBar } from "@/components/target-bar";
-import { VerdictBadge } from "@/components/status";
-import type { Evaluation, RuleOutcome } from "@/lib/api/types";
+import { Chip } from "@/components/status";
+import type { Evaluation, Regime, RuleOutcome } from "@/lib/api/types";
 import { formatDate, formatDateTime, parseLocaleNumber } from "@/lib/format";
 import { attributeLabel, attributeValue, regimeLabel, regimeSource } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
-/** Percentage rules (unit "%") get a bar comparing observed against required. */
 function percentOf(outcome: RuleOutcome) {
   if (outcome.unit !== "%") return null;
   const observed = parseLocaleNumber(outcome.observed);
@@ -15,85 +17,170 @@ function percentOf(outcome: RuleOutcome) {
   return { observed, required };
 }
 
-function observedText(outcome: RuleOutcome, isPct: boolean): string | null {
+function metricComparison(outcome: RuleOutcome, isPct: boolean): string | null {
   if (!outcome.observed || !outcome.required) return null;
-  if (isPct) return `${outcome.observed}% de ${outcome.required}%`;
+  if (isPct) return `${outcome.observed}% / ${outcome.required}%`;
   if (outcome.required === "Sí") return null;
-  return `${outcome.observed} de ${outcome.required}`;
+  return `${outcome.observed} / ${outcome.required}`;
 }
 
-export function VerdictCard({
-  evaluation,
+/** Latest evaluation per regime (San Juan 2827-M first). */
+export function latestByRegime(evaluations: Evaluation[]): Evaluation[] {
+  const latest = new Map<string, Evaluation>();
+  for (const e of evaluations) {
+    const current = latest.get(e.regime);
+    if (!current || e.evaluatedAt > current.evaluatedAt) latest.set(e.regime, e);
+  }
+  return [...latest.values()].sort((a, b) =>
+    a.regime === b.regime ? 0 : a.regime === "SanJuan2827M" ? -1 : 1,
+  );
+}
+
+/**
+ * Balanced regime comparison: equal-height summary tiles on top to compare both regimes
+ * at a glance, paired with a single clean requirement ledger for the selected regime.
+ */
+export function RegimesView({
+  evaluations,
   expiringSoon = false,
-  className,
+  actionForOutcome,
 }: {
-  evaluation: Evaluation;
-  /** Tints the header amber when the supplier complies but has documents about to expire. */
+  evaluations: Evaluation[];
   expiringSoon?: boolean;
-  className?: string;
+  actionForOutcome?: (outcome: RuleOutcome) => ReactNode;
 }) {
-  const passed = evaluation.isLocal;
-  const amber = passed && expiringSoon;
-  const attributes = Object.entries(evaluation.attributes ?? {});
+  const [selected, setSelected] = useState<Regime | null>(null);
+  if (evaluations.length === 0) return null;
+
+  const active = evaluations.find((e) => e.regime === selected) ?? evaluations[0];
+  const attributes = Object.entries(active.attributes ?? {});
 
   return (
-    <article
-      className={cn(
-        "bg-card overflow-hidden rounded-xl border",
-        passed ? (amber ? "border-warning/40" : "border-success/35") : "border-danger/35",
-        className,
-      )}
-    >
-      <header
-        className={cn(
-          "flex items-start justify-between gap-3 border-b px-5 py-3.5",
-          passed
-            ? amber
-              ? "border-warning/30 bg-warning/10"
-              : "border-success/25 bg-success/8"
-            : "border-danger/25 bg-danger/8",
-        )}
-      >
-        <div className="min-w-0">
-          <h3 className="font-semibold">
-            {regimeLabel[evaluation.regime]}:{" "}
-            <span className={passed ? (amber ? "text-warning" : "text-success") : "text-danger"}>
-              {passed ? (amber ? "POR VENCER" : "SÍ") : "NO"}
-            </span>
-          </h3>
-          <p className="text-muted-foreground text-xs">{regimeSource[evaluation.regime]}</p>
-        </div>
-        <VerdictBadge passed={passed} className="mt-0.5" />
-      </header>
+    <div className="space-y-4">
+      {/* Summary tiles: equal height, single clear verdict per regime */}
+      <div role="tablist" aria-label="Regímenes evaluados" className="grid gap-3 sm:grid-cols-2">
+        {evaluations.map((evaluation) => {
+          const isSelected = evaluation.regime === active.regime;
+          const passedCount = evaluation.outcomes.filter((o) => o.passed).length;
+          const totalCount = evaluation.outcomes.length;
+          const amber = evaluation.isLocal && expiringSoon;
+          const tone = !evaluation.isLocal ? "danger" : amber ? "warning" : "success";
+          const statusLabel = !evaluation.isLocal ? "No cumple" : amber ? "Por vencer" : "Cumple";
 
-      <div className="space-y-4 px-5 py-4">
-        <p className="text-sm">{evaluation.summary}</p>
-        <ul className="space-y-3">
-          {evaluation.outcomes.map((outcome) => {
-            const pct = percentOf(outcome);
-            const detail = observedText(outcome, pct !== null);
-            return (
-              <li key={outcome.rule} className="space-y-1.5">
-                <div className="flex gap-2 text-sm">
-                  {outcome.passed ? (
-                    <Check className="text-success mt-0.5 size-4 shrink-0" strokeWidth={2} />
+          return (
+            <button
+              key={evaluation.id}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              onClick={() => setSelected(evaluation.regime)}
+              className={cn(
+                "bg-card flex flex-col justify-between gap-3 rounded-xl border p-4 text-left transition-colors",
+                isSelected
+                  ? "border-foreground/30 ring-brand/20 ring-2"
+                  : "hover:bg-muted/40 opacity-85 hover:opacity-100",
+              )}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="block font-medium">{regimeLabel[evaluation.regime]}</span>
+                  <span className="text-muted-foreground block text-xs">
+                    {regimeSource[evaluation.regime]}
+                  </span>
+                </div>
+                <Chip tone={tone}>
+                  {amber ? (
+                    <Clock className="size-3" strokeWidth={2} />
+                  ) : evaluation.isLocal ? (
+                    <Check className="size-3" strokeWidth={2.5} />
                   ) : (
-                    <X className="text-danger mt-0.5 size-4 shrink-0" strokeWidth={2} />
+                    <X className="size-3" strokeWidth={2.5} />
                   )}
-                  <div className="min-w-0 flex-1">
-                    <span>{outcome.label}</span>
-                    {detail && (
-                      <>
-                        : <span className="font-mono text-[13px]">{detail}</span>
-                      </>
+                  {statusLabel}
+                </Chip>
+              </div>
+              <div className="text-muted-foreground flex items-center justify-between gap-3 text-xs">
+                <span>
+                  <span className="text-foreground font-mono font-medium">
+                    {passedCount}/{totalCount}
+                  </span>{" "}
+                  {totalCount === 1 ? "requisito cumplido" : "requisitos cumplidos"}
+                </span>
+                <span className="font-mono">v{evaluation.rulesVersion}</span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Requirement ledger for the active regime */}
+      <div
+        role="tabpanel"
+        aria-label={`Detalle de ${regimeLabel[active.regime]}`}
+        className="bg-card overflow-hidden rounded-xl border"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b px-5 py-3.5">
+          <div className="flex flex-wrap items-baseline gap-x-2.5">
+            <h2 className="text-sm font-medium">{regimeLabel[active.regime]}</h2>
+            <span className="text-muted-foreground text-xs">{regimeSource[active.regime]}</span>
+          </div>
+          <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs">
+            <span>
+              Referencia{" "}
+              <span className="text-foreground font-mono">{formatDate(active.referenceDate)}</span>
+            </span>
+            <span>Evaluado {formatDateTime(active.evaluatedAt)}</span>
+          </div>
+        </div>
+
+        <ul className="divide-y">
+          {active.outcomes.map((outcome) => {
+            const pct = percentOf(outcome);
+            const comparison = metricComparison(outcome, pct !== null);
+            const action = !outcome.passed ? actionForOutcome?.(outcome) : null;
+
+            return (
+              <li key={outcome.rule} className="space-y-2 px-5 py-3.5">
+                <div className="flex items-start gap-3">
+                  <span
+                    className={cn(
+                      "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full",
+                      outcome.passed ? "bg-success/12 text-success" : "bg-danger/12 text-danger",
                     )}
+                    aria-hidden="true"
+                  >
+                    {outcome.passed ? (
+                      <Check className="size-3.5" strokeWidth={2.5} />
+                    ) : (
+                      <X className="size-3.5" strokeWidth={2.5} />
+                    )}
+                  </span>
+
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                      <span className="text-sm font-medium">{outcome.label}</span>
+                      {comparison && (
+                        <span
+                          className={cn(
+                            "shrink-0 font-mono text-xs",
+                            outcome.passed ? "text-muted-foreground" : "text-danger font-medium",
+                          )}
+                        >
+                          {comparison}
+                        </span>
+                      )}
+                    </div>
                     {!outcome.passed && (
-                      <p className="text-muted-foreground text-xs">{outcome.message}</p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-muted-foreground text-xs">{outcome.message}</p>
+                        {action}
+                      </div>
                     )}
                   </div>
                 </div>
+
                 {pct && (
-                  <div className="pl-6">
+                  <div className="pl-8">
                     <ThinTargetBar
                       value={pct.observed}
                       target={pct.required}
@@ -107,7 +194,7 @@ export function VerdictCard({
         </ul>
 
         {attributes.length > 0 && (
-          <dl className="flex flex-wrap gap-x-5 gap-y-1 border-t pt-3 text-xs">
+          <dl className="bg-muted/35 flex flex-wrap gap-x-6 gap-y-1.5 border-t px-5 py-3 text-xs">
             {attributes.map(([key, value]) => (
               <div key={key} className="flex gap-1.5">
                 <dt className="text-muted-foreground">{attributeLabel[key] ?? key}</dt>
@@ -117,29 +204,6 @@ export function VerdictCard({
           </dl>
         )}
       </div>
-
-      <footer className="bg-muted/40 text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 border-t px-5 py-2.5 text-[11px]">
-        <span>
-          Reglas <span className="text-foreground font-mono">v{evaluation.rulesVersion}</span>
-        </span>
-        <span>
-          Fecha de referencia{" "}
-          <span className="text-foreground font-mono">{formatDate(evaluation.referenceDate)}</span>
-        </span>
-        <span>Evaluado {formatDateTime(evaluation.evaluatedAt)}</span>
-      </footer>
-    </article>
-  );
-}
-
-/** Latest evaluation per regime (SanJuan first). */
-export function latestByRegime(evaluations: Evaluation[]): Evaluation[] {
-  const latest = new Map<string, Evaluation>();
-  for (const e of evaluations) {
-    const current = latest.get(e.regime);
-    if (!current || e.evaluatedAt > current.evaluatedAt) latest.set(e.regime, e);
-  }
-  return [...latest.values()].sort((a, b) =>
-    a.regime === b.regime ? 0 : a.regime === "SanJuan2827M" ? -1 : 1,
+    </div>
   );
 }

@@ -3,10 +3,13 @@ using System.Net.Http.Json;
 using System.Text;
 
 using Arraigo.Application;
+using Arraigo.Application.Alerts;
+using Arraigo.Application.Dashboard;
 using Arraigo.Domain;
 using Arraigo.Domain.Documents;
 using Arraigo.Infrastructure.Identity;
 
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 
 namespace Arraigo.Api.IntegrationTests;
@@ -327,5 +330,172 @@ public sealed class ApiTests(ApiFactory api)
         var mining = await api.UserClientAsync(Roles.Mining, await api.NewMiningCompanyAsync());
         var list = await mining.GetFromJsonAsync<PagedResult<SupplierListItemDto>>($"/api/v1/proveedores?q={cuit}", Json);
         list!.Items.Single(s => s.Id == supplierId).NextExpiry.Should().Be(ApiFactory.Today.AddDays(30));
+    }
+
+    [Fact]
+    public async Task Cookie_auth_authenticates_requests_and_logout_clears_session()
+    {
+        var cuit = api.NewCuit();
+        var client = api.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
+        var register = await client.PostAsJsonAsync("/api/v1/auth/register-proveedor",
+            new { email = $"cookie-{cuit}@test.com", password = ApiFactory.Password, cuit, legalName = "Cookie SRL" });
+        register.EnsureSuccessStatusCode();
+        register.Headers.TryGetValues("Set-Cookie", out var setCookies).Should().BeTrue();
+        setCookies!.Should().Contain(c => c.Contains("arraigo_token=") && c.Contains("httponly", StringComparison.OrdinalIgnoreCase));
+
+        // Works without any Authorization header.
+        var me = await client.GetFromJsonAsync<SessionInfoDto>("/api/v1/auth/me", Json);
+        me!.Role.Should().Be(Roles.Supplier);
+        me.Email.Should().Be($"cookie-{cuit}@test.com");
+
+        var logout = await client.PostAsync("/api/v1/auth/logout", null);
+        logout.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var afterLogout = await client.GetAsync("/api/v1/auth/me");
+        afterLogout.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Admin_updates_repromin_via_csv_and_single_endpoint_with_reassessment_and_audit()
+    {
+        var (supplierClient, supplierId, cuit) = await api.NewSupplierAsync(registeredInRepromin: false);
+        await supplierClient.PutAsJsonAsync("/api/v1/me/proveedor", new
+        {
+            legalName = "Repromin Test SA",
+            operationalSiteType = "Workshop",
+            category = "Industrial",
+            localCapitalPct = 100,
+            nationalCapitalPct = 100,
+        }, Json);
+        foreach (var (type, data) in api.LocalDocuments(cuit))
+        {
+            (await ApiFactory.UploadAsync(supplierClient, type, api.DemoPdf(data))).StatusCode.Should().Be(HttpStatusCode.Created);
+        }
+
+        var before = await supplierClient.GetFromJsonAsync<List<EvaluationView>>("/api/v1/me/evaluaciones", Json);
+        before!.Single(e => e.Regime == Regime.SanJuan2827M).IsLocal.Should().BeFalse();
+
+        var admin = await api.UserClientAsync(Roles.Admin);
+        var csv = $"cuit,estado,vencimiento\n{cuit},Inscripto,{ApiFactory.Today.AddYears(1):yyyy-MM-dd}\n";
+        using var form = new MultipartFormDataContent { { new StringContent(csv), "archivo", "repromin.csv" } };
+        var imported = await (await admin.PostAsync("/api/v1/repromin/import", form)).Content
+            .ReadFromJsonAsync<ReprominImportResultDto>(Json);
+        imported!.Updated.Should().Be(1);
+        imported.Reassessed.Should().Be(1);
+
+        var afterImport = await supplierClient.GetFromJsonAsync<List<EvaluationView>>("/api/v1/me/evaluaciones", Json);
+        afterImport!.Single(e => e.Regime == Regime.SanJuan2827M).IsLocal.Should().BeTrue();
+
+        var revoke = await admin.PutAsJsonAsync($"/api/v1/proveedores/{supplierId}/repromin",
+            new { status = "Expired", validUntil = ApiFactory.Today.AddDays(-1) }, Json);
+        revoke.EnsureSuccessStatusCode();
+
+        var afterRevoke = await supplierClient.GetFromJsonAsync<List<EvaluationView>>("/api/v1/me/evaluaciones", Json);
+        afterRevoke!.Single(e => e.Regime == Regime.SanJuan2827M).IsLocal.Should().BeFalse();
+
+        var audit = await admin.GetFromJsonAsync<PagedResult<AuditEntryDto>>("/api/v1/auditoria?entidad=Supplier", Json);
+        audit!.Items.Should().Contain(a => a.Action == "repromin.actualizar" && a.EntityId == supplierId);
+    }
+
+    [Fact]
+    public async Task Multi_currency_orders_and_dashboard_exports_and_admin_entities_work_end_to_end()
+    {
+        var admin = await api.UserClientAsync(Roles.Admin);
+
+        // Create mining company and project via Admin API.
+        var companyCuit = api.NewCuit();
+        var companyEmail = $"minera-{companyCuit}@test.com";
+        var companyRes = await admin.PostAsJsonAsync("/api/v1/admin/mineras", new
+        {
+            legalName = "Minera Admin Test S.A.",
+            cuit = companyCuit,
+            adminEmail = companyEmail,
+            adminPassword = ApiFactory.Password,
+        }, Json);
+        companyRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var company = (await companyRes.Content.ReadFromJsonAsync<MiningCompanyDto>(Json))!;
+
+        var projectRes = await admin.PostAsJsonAsync($"/api/v1/admin/mineras/{company.Id}/proyectos", new
+        {
+            name = "Proyecto MultiMoneda",
+            department = "Iglesia",
+            rigiAdhered = true,
+        }, Json);
+        projectRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var project = (await projectRes.Content.ReadFromJsonAsync<ProjectDto>(Json))!;
+
+        // Load USD exchange rate.
+        (await admin.PostAsJsonAsync("/api/v1/tipos-cambio", new
+        {
+            currency = "USD",
+            effectiveDate = ApiFactory.Today.AddDays(-30),
+            rateToArs = 1000m,
+        }, Json)).EnsureSuccessStatusCode();
+
+        // Create one local supplier and one non-local supplier.
+        var (localClient, _, localCuit) = await api.NewSupplierAsync();
+        await localClient.PutAsJsonAsync("/api/v1/me/proveedor", new
+        {
+            legalName = "Local USD SA",
+            operationalSiteType = "Workshop",
+            category = "Industrial",
+            localCapitalPct = 100,
+            nationalCapitalPct = 100,
+        }, Json);
+        foreach (var (type, data) in api.LocalDocuments(localCuit))
+        {
+            await ApiFactory.UploadAsync(localClient, type, api.DemoPdf(data));
+        }
+
+        var (_, _, otherCuit) = await api.NewSupplierAsync(registeredInRepromin: false);
+
+        // Log in as the newly created mining company user.
+        var mining = api.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
+        await ApiFactory.LoginAsync(mining, companyEmail, ApiFactory.Password);
+
+        var orderDate = ApiFactory.Today.ToString("yyyy-MM-dd");
+        var csv = $"fecha,cuit_proveedor,monto,moneda,tipo,descripcion\n{orderDate},{localCuit},500,USD,Bien,Bomba\n{orderDate},{otherCuit},500000,ARS,Bien,Insumos\n";
+        using var form = new MultipartFormDataContent { { new StringContent(csv), "archivo", "ordenes.csv" } };
+        var imported = await (await mining.PostAsync($"/api/v1/proyectos/{project.Id}/ordenes/import", form)).Content
+            .ReadFromJsonAsync<ImportResultDto>(Json);
+        imported!.Imported.Should().Be(2);
+
+        var dash = await mining.GetFromJsonAsync<DashboardDto>($"/api/v1/proyectos/{project.Id}/tablero?moneda=ARS", Json);
+        dash!.Currency.Should().Be("ARS");
+        dash.Data.SanJuan.Denominator.Should().Be(1_000_000m);
+        dash.Data.SanJuan.Value.Should().Be(50m);
+
+        var orders = await mining.GetFromJsonAsync<PagedResult<PurchaseOrderDto>>($"/api/v1/proyectos/{project.Id}/ordenes", Json);
+        orders!.Items.Single(o => o.Currency == "USD").ConvertedAmount.Should().Be(500_000m);
+
+        var pdf = await mining.GetByteArrayAsync($"/api/v1/proyectos/{project.Id}/tablero/export?formato=pdf&moneda=ARS");
+        Encoding.ASCII.GetString(pdf, 0, 5).Should().Be("%PDF-");
+
+        var exportedCsv = await mining.GetStringAsync($"/api/v1/proyectos/{project.Id}/tablero/export?formato=csv&moneda=ARS");
+        exportedCsv.Should().Contain("Local USD SA").And.Contain("local_san_juan");
+    }
+
+    [Fact]
+    public async Task Nightly_alert_check_sends_idempotent_notifications()
+    {
+        var (client, supplierId, cuit) = await api.NewSupplierAsync();
+        // ARCA issued 25 days ago → expires in 5 days (inside the 15-day window).
+        var expiringArca = new ArcaCertificateData(cuit, "Vence Pronto SA", "San Juan", "Capital", "San Juan", ["439990"], ApiFactory.Today.AddDays(-25));
+        (await ApiFactory.UploadAsync(client, DocumentType.ArcaCertificate, api.DemoPdf(expiringArca))).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var docId = (await client.GetFromJsonAsync<List<DocumentView>>("/api/v1/me/documentos", Json))!.Single().Id;
+
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var alerts = scope.ServiceProvider.GetRequiredService<AlertService>();
+            await alerts.RunNightlyCheckAsync(CancellationToken.None);
+            await alerts.RunNightlyCheckAsync(CancellationToken.None); // second run must be idempotent
+        }
+
+        await api.WithDbAsync(async db =>
+        {
+            var logs = await db.NotificationLogs.Where(n => n.DeduplicationKey.Contains(docId.ToString())).ToListAsync();
+            logs.Should().ContainSingle(l => l.DeduplicationKey.StartsWith($"doc-expiry:{docId}:soon:"));
+        });
     }
 }

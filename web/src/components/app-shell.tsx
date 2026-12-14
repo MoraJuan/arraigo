@@ -7,6 +7,8 @@ import {
   ChartLine,
   ClipboardCheck,
   FolderOpen,
+  History,
+  Landmark,
   LogOut,
   ReceiptText,
   Scale,
@@ -29,14 +31,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  clearSession,
-  homeFor,
-  sessionExpired,
-  useHydrated,
-  useSession,
-  type Role,
-} from "@/lib/session";
+import { homeFor, logoutSession, sessionExpired, useSessionState, type Role } from "@/lib/session";
 import { SessionReadyContext } from "@/lib/session-ready";
 import { cn } from "@/lib/utils";
 
@@ -57,7 +52,9 @@ const NAV: Record<Role, NavItem[]> = {
   Admin: [
     { href: "/admin/revision", label: "Revisión", icon: ClipboardCheck },
     { href: "/admin/proveedores", label: "Proveedores", icon: Users },
+    { href: "/admin/mineras", label: "Mineras", icon: Landmark },
     { href: "/admin/reglas", label: "Reglas", icon: BookOpenText },
+    { href: "/admin/auditoria", label: "Auditoría", icon: History },
   ],
 };
 
@@ -82,25 +79,27 @@ export function suppliersBase(role: Role): string | null {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const hydrated = useHydrated();
-  const session = useSession();
+  const { session, ready } = useSessionState();
   const pathname = usePathname();
   const router = useRouter();
   const required = requiredRole(pathname);
   const allowed = !!session && (!required || session.role === required);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!ready) return;
     if (!session)
       router.replace(
         `/login?next=${encodeURIComponent(pathname)}${sessionExpired() ? "&expirada=1" : ""}`,
       );
     else if (required && session.role !== required) router.replace(homeFor(session.role));
-  }, [hydrated, session, required, pathname, router]);
+  }, [ready, session, required, pathname, router]);
 
-  // Pages always render (Next.js validates every segment); until the guard passes they only
-  // show their loading state, because data hooks wait for SessionReadyContext.
-  if (!hydrated || !session || !allowed)
+  async function handleLogout() {
+    await logoutSession();
+    router.replace("/login");
+  }
+
+  if (!ready || !session || !allowed)
     return (
       <SessionReadyContext.Provider value={false}>
         <ShellSkeleton>{children}</ShellSkeleton>
@@ -114,7 +113,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="min-h-dvh md:pl-[76px]">
         {/* Desktop sidebar */}
         <aside className="bg-card fixed inset-y-0 left-0 z-30 hidden w-[76px] flex-col items-center border-r py-3 md:flex">
-          <Link href={homeFor(session.role)} aria-label="Arraigo, inicio" className="mb-4">
+          <Link href={homeFor(session.role)} aria-label="Arraigo, inicio" className="mb-5">
             <LogoMark className="size-9 text-base" />
           </Link>
           <nav className="flex flex-1 flex-col items-center gap-1" aria-label="Secciones">
@@ -127,17 +126,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             size="icon"
             aria-label="Cerrar sesión"
             title="Cerrar sesión"
-            onClick={() => {
-              clearSession();
-              router.replace("/login");
-            }}
+            onClick={() => void handleLogout()}
           >
             <LogOut strokeWidth={1.5} />
           </Button>
         </aside>
 
         {/* Top bar */}
-        <header className="bg-background/85 sticky top-0 z-20 flex h-14 items-center gap-3 border-b px-4 backdrop-blur md:px-6">
+        <header className="bg-background/90 sticky top-0 z-20 flex h-14 items-center gap-3 border-b px-4 backdrop-blur md:px-8">
           <Link href={homeFor(session.role)} className="md:hidden" aria-label="Arraigo, inicio">
             <LogoMark />
           </Link>
@@ -148,22 +144,19 @@ export function AppShell({ children }: { children: ReactNode }) {
               name={session.displayName}
               email={session.email}
               role={session.role}
-              onLogout={() => {
-                clearSession();
-                router.replace("/login");
-              }}
+              onLogout={() => void handleLogout()}
             />
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl px-4 pt-6 pb-24 md:px-8 md:pb-10">
+        <main className="mx-auto w-full max-w-6xl px-4 pt-7 pb-24 md:px-8 md:pb-12">
           {children}
         </main>
 
         {/* Mobile bottom bar */}
         <nav
           aria-label="Secciones"
-          className="bg-card fixed inset-x-0 bottom-0 z-30 flex justify-around border-t px-2 pt-1 pb-[max(env(safe-area-inset-bottom),0.25rem)] md:hidden"
+          className="bg-card fixed inset-x-0 bottom-0 z-30 flex justify-around border-t px-1 pt-1 pb-[max(env(safe-area-inset-bottom),0.25rem)] md:hidden"
         >
           {nav.map((item) => (
             <NavLink key={item.href} item={item} active={pathname.startsWith(item.href)} />
@@ -181,12 +174,12 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "text-muted-foreground hover:bg-muted hover:text-foreground flex w-16 flex-col items-center gap-1 rounded-lg px-1 py-2 text-[10px] font-medium transition-colors",
+        "text-muted-foreground hover:bg-muted/70 hover:text-foreground relative flex w-16 flex-col items-center gap-1 rounded-lg px-1 py-2 text-[10px] font-medium transition-colors",
         active && "bg-muted text-foreground",
       )}
     >
-      <Icon className={cn("size-5", active && "text-brand")} strokeWidth={1.5} />
-      {item.label}
+      <Icon className={cn("size-[18px]", active && "text-brand")} strokeWidth={1.6} />
+      <span className="truncate">{item.label}</span>
     </Link>
   );
 }
@@ -213,7 +206,7 @@ function SupplierSearch({ base }: { base: string | null }) {
   return (
     <form
       role="search"
-      className="relative w-full max-w-md"
+      className="relative w-full max-w-sm"
       onSubmit={(event) => {
         event.preventDefault();
         const q = input.current?.value.trim() ?? "";
@@ -292,10 +285,10 @@ export function ShellSkeleton({ children }: { children?: ReactNode }) {
         <Skeleton className="size-12" />
         <Skeleton className="size-12" />
       </aside>
-      <div className="flex h-14 items-center border-b px-4 md:px-6">
-        <Skeleton className="h-9 w-full max-w-md" />
+      <div className="flex h-14 items-center border-b px-4 md:px-8">
+        <Skeleton className="h-9 w-full max-w-sm" />
       </div>
-      <main className="mx-auto w-full max-w-7xl px-4 pt-6 pb-24 md:px-8 md:pb-10">
+      <main className="mx-auto w-full max-w-6xl px-4 pt-7 pb-24 md:px-8 md:pb-12">
         {children ?? (
           <div className="space-y-4">
             <Skeleton className="h-7 w-64" />

@@ -1,105 +1,124 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import type { AuthResponse } from "@/lib/api/types";
+import { useEffect, useSyncExternalStore } from "react";
+import type { AuthResponse, SessionInfo } from "@/lib/api/types";
 
 export type Role = "Proveedor" | "Minera" | "Admin";
 
-export type Session = Omit<AuthResponse, "role"> & { role: Role };
+export type Session = {
+  email: string;
+  displayName: string;
+  role: Role;
+  organizationId: string | null;
+  expiresAt: string | null;
+};
 
-const KEY = "arraigo-session";
+type Snapshot = { session: Session | null; ready: boolean };
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5200";
 const listeners = new Set<() => void>();
 
-let cachedRaw: string | null = null;
-let cachedSession: Session | null = null;
+let state: Snapshot = { session: null, ready: false };
+let inflight: Promise<void> | null = null;
+let expired = false;
 
-function readRaw(): string | null {
-  try {
-    return window.localStorage.getItem(KEY);
-  } catch {
-    return null;
-  }
-}
+const SERVER_SNAPSHOT: Snapshot = { session: null, ready: false };
 
-function parse(raw: string | null): Session | null {
-  if (!raw) return null;
-  try {
-    const session = JSON.parse(raw) as Session;
-    if (!session.token || new Date(session.expiresAt).getTime() <= Date.now()) return null;
-    return session;
-  } catch {
-    return null;
-  }
-}
-
-export function getSession(): Session | null {
-  if (typeof window === "undefined") return null;
-  const raw = readRaw();
-  if (raw !== cachedRaw) {
-    cachedRaw = raw;
-    cachedSession = parse(raw);
-  }
-  return cachedSession;
-}
-
-function notify() {
+function setState(next: Snapshot) {
+  state = next;
   listeners.forEach((listener) => listener());
 }
 
-export function saveSession(auth: AuthResponse) {
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify(auth));
-  } catch {
-    // Storage unavailable (private mode): the session lives only until reload.
-    cachedRaw = JSON.stringify(auth);
-    cachedSession = parse(cachedRaw);
-  }
-  notify();
+function toSession(
+  info: Pick<
+    AuthResponse | SessionInfo,
+    "email" | "displayName" | "role" | "organizationId" | "expiresAt"
+  >,
+): Session {
+  return {
+    email: info.email,
+    displayName: info.displayName,
+    role: info.role as Role,
+    organizationId: info.organizationId ?? null,
+    expiresAt: info.expiresAt ?? null,
+  };
 }
 
-let expired = false;
+/** Hydrates session metadata from the HttpOnly cookie via GET /api/v1/auth/me (never reads or stores the JWT). */
+export function ensureSession(): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
+  if (state.ready) return Promise.resolve();
+  if (inflight) return inflight;
 
-/** True when the last logout came from a 401 (expired or revoked token). */
+  inflight = fetch(`${API_URL}/api/v1/auth/me`, { credentials: "include" })
+    .then(async (res) => {
+      if (!res.ok) {
+        setState({ session: null, ready: true });
+        return;
+      }
+      const data = (await res.json()) as SessionInfo;
+      expired = false;
+      setState({ session: toSession(data), ready: true });
+    })
+    .catch(() => {
+      setState({ session: null, ready: true });
+    })
+    .finally(() => {
+      inflight = null;
+    });
+
+  return inflight;
+}
+
+export function getSession(): Session | null {
+  return state.session;
+}
+
+export function saveSession(auth: AuthResponse | SessionInfo) {
+  expired = false;
+  setState({ session: toSession(auth), ready: true });
+}
+
+/** True when the last logout came from a 401 (expired or revoked cookie). */
 export const sessionExpired = () => expired;
 
 export function clearSession(reason: "logout" | "expired" = "logout") {
   expired = reason === "expired";
+  setState({ session: null, ready: true });
+}
+
+export async function logoutSession() {
   try {
-    window.localStorage.removeItem(KEY);
+    await fetch(`${API_URL}/api/v1/auth/logout`, { method: "POST", credentials: "include" });
   } catch {
-    // ignore
+    // Even if the network call fails, clear local UI state.
   }
-  cachedRaw = null;
-  cachedSession = null;
-  notify();
+  clearSession("logout");
 }
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === KEY) listener();
-  };
-  window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
   };
 }
 
-const noopSubscribe = () => () => {};
+/** Current session and readiness flag; triggers /api/v1/auth/me once on mount. */
+export function useSessionState(): Snapshot {
+  const snapshot = useSyncExternalStore(
+    subscribe,
+    () => state,
+    () => SERVER_SNAPSHOT,
+  );
+  useEffect(() => {
+    if (!snapshot.ready) void ensureSession();
+  }, [snapshot.ready]);
+  return snapshot;
+}
 
 /** Current session; `null` on the server and while logged out. */
 export function useSession(): Session | null {
-  return useSyncExternalStore(subscribe, getSession, () => null);
-}
-
-/** `false` during SSR and hydration, `true` once running in the browser. */
-export function useHydrated(): boolean {
-  return useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
+  return useSessionState().session;
 }
 
 export function homeFor(role: Role): string {

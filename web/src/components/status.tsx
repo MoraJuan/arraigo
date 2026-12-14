@@ -57,22 +57,6 @@ export function DocumentStatusChip({ status }: { status: DocumentStatus }) {
   );
 }
 
-/** Solid verdict badge: CUMPLE / NO CUMPLE. */
-export function VerdictBadge({ passed, className }: { passed: boolean; className?: string }) {
-  return (
-    <span
-      className={cn(
-        "rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wide whitespace-nowrap text-white",
-        passed ? "bg-success" : "bg-danger",
-        "dark:text-background",
-        className,
-      )}
-    >
-      {passed ? "CUMPLE" : "NO CUMPLE"}
-    </span>
-  );
-}
-
 /** Compact local/not-local marker for tables. */
 export function LocalMark({ value, label }: { value: boolean | null; label: string }) {
   if (value === null)

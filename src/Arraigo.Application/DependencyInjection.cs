@@ -1,6 +1,8 @@
+using Arraigo.Application.Admin;
 using Arraigo.Application.Alerts;
 using Arraigo.Application.Dashboard;
 using Arraigo.Application.Documents;
+using Arraigo.Application.Notifications;
 using Arraigo.Application.Orders;
 using Arraigo.Application.Review;
 using Arraigo.Application.Suppliers;
@@ -19,9 +21,13 @@ public static class DependencyInjection
         services.AddScoped<SupplierAssessmentService>();
         services.AddScoped<SupplierService>();
         services.AddScoped<DashboardService>();
+        services.AddScoped<ExchangeRateService>();
         services.AddScoped<PurchaseOrderService>();
         services.AddScoped<ReviewService>();
         services.AddScoped<AlertService>();
+        services.AddScoped<NotificationService>();
+        services.AddScoped<ReprominService>();
+        services.AddScoped<AdminService>();
         return services;
     }
 }

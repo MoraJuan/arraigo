@@ -1,5 +1,6 @@
 using System.Text.Json;
 
+using Arraigo.Application.Notifications;
 using Arraigo.Application.Suppliers;
 using Arraigo.Domain;
 using Arraigo.Domain.Documents;
@@ -19,6 +20,7 @@ public sealed class DocumentProcessor(
     IFileStorage storage,
     IDocumentExtractor extractor,
     SupplierAssessmentService assessment,
+    NotificationService notifications,
     ValidationOptions options,
     ILogger<DocumentProcessor> logger)
 {
@@ -59,6 +61,10 @@ public sealed class DocumentProcessor(
 
         doc.MarkNeedsReview($"La IA no pudo leer el documento: {lastError}");
         await db.SaveChangesAsync(ct);
+
+        var supplierName = await db.Suppliers.AsNoTracking()
+            .Where(s => s.Id == doc.SupplierId).Select(s => s.LegalName).FirstOrDefaultAsync(ct) ?? "";
+        await notifications.NotifyDocumentStatusAsync(doc, supplierName, ct);
     }
 
     /// <summary>Schema check: the JSON must deserialize into the type's record and carry at least one critical field.</summary>

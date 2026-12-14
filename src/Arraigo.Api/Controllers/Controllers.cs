@@ -1,5 +1,6 @@
 using Arraigo.Api.Infrastructure;
 using Arraigo.Application;
+using Arraigo.Application.Admin;
 using Arraigo.Application.Alerts;
 using Arraigo.Application.Dashboard;
 using Arraigo.Application.Documents;
@@ -18,15 +19,37 @@ namespace Arraigo.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/auth")]
-public sealed class AuthController(AuthService auth) : ControllerBase
+public sealed class AuthController(AuthService auth, HttpCurrentUser currentUser, IConfiguration config, IHostEnvironment env) : ControllerBase
 {
     [HttpPost("login")]
     [EnableRateLimiting("login")]
-    public Task<AuthResponse> Login(LoginRequest request) => auth.LoginAsync(request);
+    public async Task<AuthResponse> Login(LoginRequest request)
+    {
+        var result = await auth.LoginAsync(request);
+        Response.Cookies.Append(AuthCookies.TokenName, result.Token, AuthCookies.Build(HttpContext, config, env, result.ExpiresAt));
+        return result;
+    }
 
     [HttpPost("register-proveedor")]
     [EnableRateLimiting("login")]
-    public Task<AuthResponse> RegisterSupplier(RegisterSupplierRequest request) => auth.RegisterSupplierAsync(request);
+    public async Task<AuthResponse> RegisterSupplier(RegisterSupplierRequest request)
+    {
+        var result = await auth.RegisterSupplierAsync(request);
+        Response.Cookies.Append(AuthCookies.TokenName, result.Token, AuthCookies.Build(HttpContext, config, env, result.ExpiresAt));
+        return result;
+    }
+
+    [HttpPost("logout")]
+    public IActionResult Logout()
+    {
+        Response.Cookies.Delete(AuthCookies.TokenName, AuthCookies.Build(HttpContext, config, env));
+        return NoContent();
+    }
+
+    [HttpGet("me")]
+    [Authorize]
+    public SessionInfoDto Me() =>
+        new(currentUser.Email, currentUser.DisplayName, currentUser.Role, currentUser.OrganizationId, currentUser.ExpiresAt);
 }
 
 /// <summary>Endpoints of the logged-in supplier. Every query is scoped to the caller's own organization.</summary>
@@ -79,6 +102,7 @@ public sealed class MiningController(
     DashboardService dashboard,
     SupplierService suppliers,
     PurchaseOrderService orders,
+    ExchangeRateService exchangeRates,
     AlertService alerts,
     DocumentService documents) : ControllerBase
 {
@@ -88,8 +112,18 @@ public sealed class MiningController(
 
     [HttpGet("proyectos/{id:guid}/tablero")]
     [Authorize(Roles = Roles.Mining)]
-    public Task<DashboardDto> Dashboard(Guid id, [FromQuery] DateOnly? desde, [FromQuery] DateOnly? hasta, CancellationToken ct) =>
-        dashboard.GetAsync(id, user.RequireOrganization(), desde, hasta, ct);
+    public Task<DashboardDto> Dashboard(Guid id, [FromQuery] DateOnly? desde, [FromQuery] DateOnly? hasta,
+        [FromQuery] string? moneda, CancellationToken ct) =>
+        dashboard.GetAsync(id, user.RequireOrganization(), desde, hasta, moneda, ct);
+
+    [HttpGet("proyectos/{id:guid}/tablero/export")]
+    [Authorize(Roles = Roles.Mining)]
+    public async Task<IActionResult> ExportDashboard(Guid id, [FromQuery] string formato = "pdf", [FromQuery] DateOnly? desde = null,
+        [FromQuery] DateOnly? hasta = null, [FromQuery] string? moneda = null, CancellationToken ct = default)
+    {
+        var (content, type, name) = await dashboard.ExportAsync(id, user.RequireOrganization(), formato, desde, hasta, moneda, ct);
+        return File(content, type, name);
+    }
 
     [HttpGet("proyectos/{id:guid}/ordenes")]
     [Authorize(Roles = Roles.Mining)]
@@ -104,6 +138,9 @@ public sealed class MiningController(
         await using var stream = archivo.OpenReadStream();
         return await orders.ImportCsvAsync(id, user.RequireOrganization(), stream, ct);
     }
+
+    [HttpGet("tipos-cambio")]
+    public Task<IReadOnlyList<ExchangeRateDto>> ExchangeRates(CancellationToken ct) => exchangeRates.ListAsync(ct);
 
     [HttpGet("proveedores")]
     public Task<PagedResult<SupplierListItemDto>> Suppliers([FromQuery] Regime? regimen, [FromQuery] bool? esLocal,
@@ -131,7 +168,13 @@ public sealed class MiningController(
 [ApiController]
 [Route("api/v1")]
 [Authorize(Roles = Roles.Admin)]
-public sealed class AdminController(HttpCurrentUser user, ReviewService review, IRuleEvaluator rules) : ControllerBase
+public sealed class AdminController(
+    HttpCurrentUser user,
+    ReviewService review,
+    ReprominService repromin,
+    AdminService admin,
+    ExchangeRateService exchangeRates,
+    IRuleEvaluator rules) : ControllerBase
 {
     [HttpGet("revision/documentos")]
     public Task<IReadOnlyList<DocumentSummaryWithSupplierDto>> Queue(CancellationToken ct) => review.QueueAsync(ct);
@@ -150,4 +193,42 @@ public sealed class AdminController(HttpCurrentUser user, ReviewService review, 
 
     [HttpPost("proveedores/{id:guid}/reevaluar")]
     public Task<IReadOnlyList<EvaluationDto>> Reassess(Guid id, CancellationToken ct) => review.ReassessAsync(id, user.UserId, ct);
+
+    [HttpPost("repromin/import")]
+    [RequestSizeLimit(5 * 1024 * 1024)]
+    public async Task<ReprominImportResultDto> ImportRepromin(IFormFile archivo, CancellationToken ct)
+    {
+        await using var stream = archivo.OpenReadStream();
+        return await repromin.ImportCsvAsync(stream, user.UserId, ct);
+    }
+
+    [HttpPut("proveedores/{id:guid}/repromin")]
+    public Task<IReadOnlyList<EvaluationDto>> UpdateRepromin(Guid id, UpdateReprominRequest request, CancellationToken ct) =>
+        repromin.UpdateSupplierAsync(id, request, user.UserId, ct);
+
+    [HttpPost("tipos-cambio")]
+    public Task<ExchangeRateDto> UpsertExchangeRate(UpsertExchangeRateRequest request, CancellationToken ct) =>
+        exchangeRates.UpsertAsync(request, user.UserId, ct);
+
+    [HttpGet("auditoria")]
+    public Task<PagedResult<AuditEntryDto>> Audit([FromQuery] string? entidad, [FromQuery] DateOnly? desde,
+        [FromQuery] DateOnly? hasta, [FromQuery] int page = 1, [FromQuery] int pageSize = 30, CancellationToken ct = default) =>
+        admin.ListAuditAsync(entidad, desde, hasta, page, pageSize, ct);
+
+    [HttpGet("admin/mineras")]
+    public Task<IReadOnlyList<MiningCompanyDto>> MiningCompanies(CancellationToken ct) => admin.ListMiningCompaniesAsync(ct);
+
+    [HttpPost("admin/mineras")]
+    public async Task<ActionResult<MiningCompanyDto>> CreateMiningCompany(CreateMiningCompanyRequest request, CancellationToken ct)
+    {
+        var created = await admin.CreateMiningCompanyAsync(request, user.UserId, ct);
+        return Created($"/api/v1/admin/mineras/{created.Id}", created);
+    }
+
+    [HttpPost("admin/mineras/{id:guid}/proyectos")]
+    public async Task<ActionResult<ProjectDto>> CreateProject(Guid id, CreateProjectRequest request, CancellationToken ct)
+    {
+        var created = await admin.CreateProjectAsync(id, request, user.UserId, ct);
+        return Created($"/api/v1/proyectos/{created.Id}", created);
+    }
 }

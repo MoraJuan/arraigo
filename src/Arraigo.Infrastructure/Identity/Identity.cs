@@ -134,3 +134,45 @@ public sealed class AuthService(
         return new SymmetricSecurityKey(Encoding.UTF8.GetBytes(options.Key));
     }
 }
+
+public sealed class UserDirectory(UserManager<AppUser> users, ArraigoDbContext db) : IUserDirectory
+{
+    public async Task<IReadOnlyList<UserSummary>> FindByOrganizationAsync(Guid organizationId, CancellationToken ct) =>
+        await db.Users.AsNoTracking()
+            .Where(u => u.OrganizationId == organizationId && u.Email != null)
+            .Select(u => new UserSummary(u.Id, u.Email!, u.DisplayName, u.OrganizationId))
+            .ToListAsync(ct);
+
+    public async Task<IReadOnlyDictionary<Guid, UserSummary>> FindByIdsAsync(IEnumerable<Guid> userIds, CancellationToken ct)
+    {
+        var ids = userIds.Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return new Dictionary<Guid, UserSummary>();
+        }
+
+        return await db.Users.AsNoTracking()
+            .Where(u => ids.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => new UserSummary(u.Id, u.Email ?? "", u.DisplayName, u.OrganizationId), ct);
+    }
+
+    public async Task CreateUserAsync(string email, string password, string displayName, string role, Guid? organizationId, CancellationToken ct)
+    {
+        var trimmed = email.Trim();
+        var user = new AppUser
+        {
+            UserName = trimmed,
+            Email = trimmed,
+            DisplayName = displayName.Trim(),
+            OrganizationId = organizationId,
+        };
+        var result = await users.CreateAsync(user, password);
+        if (!result.Succeeded)
+        {
+            throw new InputException("No se pudo crear el usuario.",
+                result.Errors.GroupBy(e => e.Code).ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray()));
+        }
+
+        await users.AddToRoleAsync(user, role);
+    }
+}

@@ -81,3 +81,26 @@ public sealed class AuditEntry
     public string? After { get; private set; }
     public DateTimeOffset At { get; private set; }
 }
+
+/// <summary>Idempotency record for outbound notifications (documents, expiry alerts, summaries).</summary>
+public sealed class NotificationLog
+{
+    private NotificationLog() { }
+
+    public NotificationLog(string deduplicationKey, string recipientEmail, string subject, string channel, DateTimeOffset sentAt)
+    {
+        Id = Guid.NewGuid();
+        DeduplicationKey = deduplicationKey;
+        RecipientEmail = recipientEmail;
+        Subject = subject;
+        Channel = channel;
+        SentAt = sentAt;
+    }
+
+    public Guid Id { get; private set; }
+    public string DeduplicationKey { get; private set; } = "";
+    public string RecipientEmail { get; private set; } = "";
+    public string Subject { get; private set; } = "";
+    public string Channel { get; private set; } = "";
+    public DateTimeOffset SentAt { get; private set; }
+}

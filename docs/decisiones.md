@@ -7,10 +7,10 @@ ADR cortos: contexto → decisión → consecuencia. Los más nuevos van abajo.
 - **Decisión:** todo corre en local. PostgreSQL 17 instalado en la máquina y `scripts/dev.ps1` levanta API y web.
 - **Consecuencia:** se agrega un paso de instalación al README. En CI, GitHub Actions usa su propio servicio de PostgreSQL.
 
-## ADR-002 · Almacenamiento de archivos solo en disco (sin MinIO)
-- **Contexto:** MinIO solo tenía sentido dentro de docker-compose.
-- **Decisión:** `IFileStorage` tiene una sola implementación, `LocalFileStorage` (carpeta `App_Data/files`).
-- **Consecuencia:** para sumar S3 o MinIO alcanza con una nueva implementación de `IFileStorage`, sin tocar el resto del código.
+## ADR-002 · Almacenamiento de archivos desacoplado (`Local` y `S3`)
+- **Contexto:** en desarrollo local no se usa Docker/MinIO, pero en producción conviene guardar los PDFs fuera del volumen del contenedor.
+- **Decisión:** `IFileStorage` tiene dos implementaciones seleccionadas por `Storage:Provider`: `LocalFileStorage` (`App_Data/files`, por defecto) y `S3FileStorage` (compatible con AWS S3, Cloudflare R2 y MinIO).
+- **Consecuencia:** desarrollo y tests corren en disco sin dependencias externas; producción puede usar un bucket privado solo cambiando variables de entorno.
 
 ## ADR-003 · Tests de integración contra PostgreSQL local, sin Testcontainers
 - **Contexto:** Testcontainers necesita Docker.
@@ -54,7 +54,7 @@ ADR cortos: contexto → decisión → consecuencia. Los más nuevos van abajo.
 - **Decisión:** el procesamiento de documentos y el control nocturno de vencimientos (3 AM, hora de San Juan) corren en Hangfire, sobre la misma base PostgreSQL. En los tests y en el seed se usa `Jobs:Mode=Inline`, que ejecuta el trabajo en el momento.
 - **Consecuencia:** no hace falta Redis ni otro servicio. El panel `/hangfire` solo se expone en Development.
 
-## ADR-013 · Sesión del frontend en localStorage
-- **Contexto:** la API emite un JWT. La alternativa más segura es una cookie `HttpOnly` puesta por un BFF (Next.js como proxy), pero eso suma otra capa de servidor.
-- **Decisión:** para el MVP, el token y el rol se guardan en `localStorage` y se envían como `Authorization: Bearer`. Ante un 401 se borra la sesión y se vuelve a `/login?expirada=1`.
-- **Consecuencia:** un XSS podría leer el token. Lo mitigan React (escapa por defecto), que no se renderiza HTML del usuario y que el JWT vence a las 8 horas (`Jwt:ExpiresMinutes`). Para producción real, migrar a una cookie `HttpOnly` con un BFF.
+## ADR-013 · Sesión del frontend en cookie `HttpOnly`
+- **Contexto:** guardar el JWT en `localStorage` lo exponía ante un eventual XSS.
+- **Decisión:** la API emite el JWT en una cookie `HttpOnly` (`arraigo_token`, `SameSite=Lax` en local o configurable a `None` en cross-site HTTPS, `Secure` fuera de desarrollo) al hacer login o registro, expone `GET /api/v1/auth/me` para hidratar metadatos de sesión sin devolver el token y `POST /api/v1/auth/logout` para limpiar la cookie. El header `Authorization: Bearer` sigue soportado para Swagger y clientes API.
+- **Consecuencia:** el JWT nunca es accesible desde `window.localStorage` ni `document.cookie` en el navegador. El frontend envía `credentials: "include"` y redirige a `/login?expirada=1` ante un 401.

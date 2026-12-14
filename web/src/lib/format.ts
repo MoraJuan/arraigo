@@ -9,10 +9,25 @@ const arsCompact = new Intl.NumberFormat("es-AR", {
   notation: "compact",
   maximumFractionDigits: 1,
 });
+const usd = new Intl.NumberFormat("es-AR", {
+  style: "currency",
+  currency: "USD",
+  currencyDisplay: "code",
+  maximumFractionDigits: 0,
+});
+const usdCompact = new Intl.NumberFormat("es-AR", {
+  style: "currency",
+  currency: "USD",
+  currencyDisplay: "code",
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
 const number = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
 
-export const formatArs = (value: number) => ars.format(value);
-export const formatArsCompact = (value: number) => arsCompact.format(value);
+export const formatMoney = (value: number, currency = "ARS") =>
+  currency.toUpperCase() === "USD" ? usd.format(value) : ars.format(value);
+export const formatMoneyCompact = (value: number, currency = "ARS") =>
+  currency.toUpperCase() === "USD" ? usdCompact.format(value) : arsCompact.format(value);
 export const formatNumber = (value: number) => number.format(value);
 
 export function formatPct(value: number | null | undefined, digits = 1): string {

@@ -86,6 +86,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SessionInfoDto"];
+                        "application/json": components["schemas"]["SessionInfoDto"];
+                        "text/json": components["schemas"]["SessionInfoDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/proveedor": {
         parameters: {
             query?: never;
@@ -376,6 +446,7 @@ export interface paths {
                 query?: {
                     desde?: string;
                     hasta?: string;
+                    moneda?: string;
                 };
                 header?: never;
                 path: {
@@ -395,6 +466,46 @@ export interface paths {
                         "application/json": components["schemas"]["DashboardDto"];
                         "text/json": components["schemas"]["DashboardDto"];
                     };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proyectos/{id}/tablero/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    formato?: string;
+                    desde?: string;
+                    hasta?: string;
+                    moneda?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -483,6 +594,70 @@ export interface paths {
                         "text/plain": components["schemas"]["ImportResultDto"];
                         "application/json": components["schemas"]["ImportResultDto"];
                         "text/json": components["schemas"]["ImportResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tipos-cambio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExchangeRateDto"][];
+                        "application/json": components["schemas"]["ExchangeRateDto"][];
+                        "text/json": components["schemas"]["ExchangeRateDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpsertExchangeRateRequest"];
+                    "text/json": components["schemas"]["UpsertExchangeRateRequest"];
+                    "application/*+json": components["schemas"]["UpsertExchangeRateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExchangeRateDto"];
+                        "application/json": components["schemas"]["ExchangeRateDto"];
+                        "text/json": components["schemas"]["ExchangeRateDto"];
                     };
                 };
             };
@@ -886,6 +1061,246 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/repromin/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        archivo?: components["schemas"]["IFormFile"];
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReprominImportResultDto"];
+                        "application/json": components["schemas"]["ReprominImportResultDto"];
+                        "text/json": components["schemas"]["ReprominImportResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proveedores/{id}/repromin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateReprominRequest"];
+                    "text/json": components["schemas"]["UpdateReprominRequest"];
+                    "application/*+json": components["schemas"]["UpdateReprominRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["EvaluationDto"][];
+                        "application/json": components["schemas"]["EvaluationDto"][];
+                        "text/json": components["schemas"]["EvaluationDto"][];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auditoria": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    entidad?: string;
+                    desde?: string;
+                    hasta?: string;
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PagedResultOfAuditEntryDto"];
+                        "application/json": components["schemas"]["PagedResultOfAuditEntryDto"];
+                        "text/json": components["schemas"]["PagedResultOfAuditEntryDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mineras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MiningCompanyDto"][];
+                        "application/json": components["schemas"]["MiningCompanyDto"][];
+                        "text/json": components["schemas"]["MiningCompanyDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateMiningCompanyRequest"];
+                    "text/json": components["schemas"]["CreateMiningCompanyRequest"];
+                    "application/*+json": components["schemas"]["CreateMiningCompanyRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MiningCompanyDto"];
+                        "application/json": components["schemas"]["MiningCompanyDto"];
+                        "text/json": components["schemas"]["MiningCompanyDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mineras/{id}/proyectos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateProjectRequest"];
+                    "text/json": components["schemas"]["CreateProjectRequest"];
+                    "application/*+json": components["schemas"]["CreateProjectRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProjectDto"];
+                        "application/json": components["schemas"]["ProjectDto"];
+                        "text/json": components["schemas"]["ProjectDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -894,6 +1309,22 @@ export interface components {
             province: string;
             department: string;
             locality: string;
+        };
+        AuditEntryDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            userId: null | string;
+            userEmail: null | string;
+            userName: null | string;
+            action: string;
+            entity: string;
+            /** Format: uuid */
+            entityId: string;
+            before: null | string;
+            after: null | string;
+            /** Format: date-time */
+            at: string;
         };
         AuthResponse: {
             token: string;
@@ -915,6 +1346,17 @@ export interface components {
             /** Format: double */
             localPct: null | number;
         };
+        CreateMiningCompanyRequest: {
+            legalName: string;
+            cuit: string;
+            adminEmail?: null | string;
+            adminPassword?: null | string;
+        };
+        CreateProjectRequest: {
+            name: string;
+            department: string;
+            rigiAdhered: boolean;
+        };
         DashboardDto: {
             /** Format: uuid */
             projectId: string;
@@ -925,6 +1367,11 @@ export interface components {
             from: string;
             /** Format: date */
             to: string;
+            currency: string;
+            /** Format: double */
+            usdToArsRate: null | number;
+            /** Format: date */
+            usdRateDate: null | string;
             data: components["schemas"]["DashboardResult"];
             ruleVersions: string[];
         };
@@ -1014,6 +1461,15 @@ export interface components {
                 [key: string]: string;
             };
         };
+        ExchangeRateDto: {
+            /** Format: uuid */
+            id: string;
+            currency: string;
+            /** Format: date */
+            effectiveDate: string;
+            /** Format: double */
+            rateToArs: number;
+        };
         ExpiryAlertDto: {
             /** Format: uuid */
             documentId: string;
@@ -1061,6 +1517,13 @@ export interface components {
             email: string;
             password: string;
         };
+        MiningCompanyDto: {
+            /** Format: uuid */
+            id: string;
+            legalName: string;
+            cuit: string;
+            projects: components["schemas"]["ProjectDto"][];
+        };
         MonthlyPointDto: {
             month: string;
             /** Format: double */
@@ -1072,6 +1535,15 @@ export interface components {
         };
         /** @enum {unknown} */
         OrderType: "Goods" | "Works" | "Services";
+        PagedResultOfAuditEntryDto: {
+            items: components["schemas"]["AuditEntryDto"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            total: number;
+        };
         PagedResultOfPurchaseOrderDto: {
             items: components["schemas"]["PurchaseOrderDto"][];
             /** Format: int32 */
@@ -1120,6 +1592,11 @@ export interface components {
             /** Format: double */
             amount: number;
             currency: string;
+            /** Format: double */
+            convertedAmount: number;
+            baseCurrency: string;
+            /** Format: double */
+            exchangeRate: null | number;
             type: components["schemas"]["OrderType"];
             description: string;
         };
@@ -1130,6 +1607,13 @@ export interface components {
             password: string;
             cuit: string;
             legalName: string;
+        };
+        ReprominImportResultDto: {
+            /** Format: int32 */
+            updated: number;
+            /** Format: int32 */
+            reassessed: number;
+            errors: string[];
         };
         /** @enum {unknown} */
         ReprominStatus: "Unknown" | "Registered" | "NotRegistered" | "Expired";
@@ -1185,6 +1669,15 @@ export interface components {
             notes: null | string;
             /** Format: int32 */
             ruleCount: number;
+        };
+        SessionInfoDto: {
+            email: string;
+            displayName: string;
+            role: string;
+            /** Format: uuid */
+            organizationId: null | string;
+            /** Format: date-time */
+            expiresAt: null | string;
         };
         /** @enum {unknown} */
         Severity: "Error" | "Warning";
@@ -1243,6 +1736,11 @@ export interface components {
             nationalCapitalPct: number;
             reprominStatus: components["schemas"]["ReprominStatus"];
         };
+        UpdateReprominRequest: {
+            status: components["schemas"]["ReprominStatus"];
+            /** Format: date */
+            validUntil: null | string;
+        };
         UpdateSupplierProfileRequest: {
             legalName: string;
             fiscalAddress: null | components["schemas"]["AddressDto"];
@@ -1254,6 +1752,13 @@ export interface components {
             localCapitalPct: number;
             /** Format: double */
             nationalCapitalPct: number;
+        };
+        UpsertExchangeRateRequest: {
+            currency: string;
+            /** Format: date */
+            effectiveDate: string;
+            /** Format: double */
+            rateToArs: number;
         };
         ValidationFinding: {
             code: string;

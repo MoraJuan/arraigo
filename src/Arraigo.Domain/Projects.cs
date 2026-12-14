@@ -56,3 +56,42 @@ public sealed class PurchaseOrder
     public OrderType Type { get; private set; }
     public string Description { get; private set; } = "";
 }
+
+/// <summary>Exchange rate to ARS effective from a given date (e.g. USD → ARS).</summary>
+public sealed class ExchangeRate
+{
+    private ExchangeRate() { }
+
+    public ExchangeRate(string currency, DateOnly effectiveDate, decimal rateToArs)
+    {
+        if (string.IsNullOrWhiteSpace(currency) || currency.Trim().Length != 3)
+        {
+            throw new DomainException("La moneda debe ser un código ISO de 3 letras (ej. USD).");
+        }
+
+        if (rateToArs <= 0)
+        {
+            throw new DomainException("El tipo de cambio debe ser mayor a cero.");
+        }
+
+        Id = Guid.NewGuid();
+        Currency = currency.Trim().ToUpperInvariant();
+        EffectiveDate = effectiveDate;
+        RateToArs = rateToArs;
+    }
+
+    public Guid Id { get; private set; }
+    public string Currency { get; private set; } = "USD";
+    public DateOnly EffectiveDate { get; private set; }
+    public decimal RateToArs { get; private set; }
+
+    public void UpdateRate(decimal rateToArs)
+    {
+        if (rateToArs <= 0)
+        {
+            throw new DomainException("El tipo de cambio debe ser mayor a cero.");
+        }
+
+        RateToArs = rateToArs;
+    }
+}

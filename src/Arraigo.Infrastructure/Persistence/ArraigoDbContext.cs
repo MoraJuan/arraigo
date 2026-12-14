@@ -25,8 +25,10 @@ public class ArraigoDbContext(DbContextOptions<ArraigoDbContext> options)
     public DbSet<PayrollSnapshot> PayrollSnapshots => Set<PayrollSnapshot>();
     public DbSet<MiningProject> Projects => Set<MiningProject>();
     public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
+    public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
     public DbSet<LocalityEvaluation> Evaluations => Set<LocalityEvaluation>();
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();
+    public DbSet<NotificationLog> NotificationLogs => Set<NotificationLog>();
 
     /// <summary>Simulated external registry (RE.PRO.MIN.). Not part of the application model.</summary>
     public DbSet<ReprominRecord> ReprominRegistry => Set<ReprominRecord>();
@@ -127,6 +129,25 @@ public class ArraigoDbContext(DbContextOptions<ArraigoDbContext> options)
             e.ToTable("audit_log");
             e.Property(a => a.Before).HasColumnType("jsonb");
             e.Property(a => a.After).HasColumnType("text");
+            e.HasIndex(a => new { a.Entity, a.At });
+        });
+
+        b.Entity<ExchangeRate>(e =>
+        {
+            e.ToTable("exchange_rates");
+            e.Property(r => r.Currency).HasMaxLength(3);
+            e.Property(r => r.RateToArs).HasPrecision(18, 4);
+            e.HasIndex(r => new { r.Currency, r.EffectiveDate }).IsUnique();
+        });
+
+        b.Entity<NotificationLog>(e =>
+        {
+            e.ToTable("notification_logs");
+            e.Property(n => n.DeduplicationKey).HasMaxLength(200);
+            e.Property(n => n.RecipientEmail).HasMaxLength(200);
+            e.Property(n => n.Subject).HasMaxLength(300);
+            e.Property(n => n.Channel).HasMaxLength(30);
+            e.HasIndex(n => n.DeduplicationKey).IsUnique();
         });
 
         b.Entity<ReprominRecord>(e =>

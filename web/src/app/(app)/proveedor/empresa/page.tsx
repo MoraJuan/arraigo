@@ -102,7 +102,6 @@ function CompanyForm({
   return (
     <form onSubmit={onSubmit}>
       <PageHeader
-        eyebrow="Empresa"
         title={profile.legalName}
         description={
           <>

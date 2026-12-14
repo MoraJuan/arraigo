@@ -1,13 +1,21 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Search, Users } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck,
+  LoaderCircle,
+  Search,
+  Upload,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ExpiryText, FindingCounts } from "@/components/documents/documents-table";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/states";
-import { LocalMark } from "@/components/status";
+import { Chip, LocalMark } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -26,8 +34,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useApi } from "@/hooks/use-api";
-import { api, unwrap } from "@/lib/api/client";
-import type { Regime, SupplierCategory } from "@/lib/api/types";
+import { api, errorMessage, unwrap } from "@/lib/api/client";
+import type { Regime, ReprominImportResult, SupplierCategory } from "@/lib/api/types";
 import { formatCuit } from "@/lib/format";
 import { categoryLabel } from "@/lib/labels";
 
@@ -38,6 +46,11 @@ export function SuppliersListView({ base }: { base: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
+  const isAdmin = base.startsWith("/admin");
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [importResult, setImportResult] = useState<ReprominImportResult | null>(null);
 
   const q = params.get("q") ?? "";
   const regimen = (params.get("regimen") as Regime | null) ?? null;
@@ -79,12 +92,34 @@ export function SuppliersListView({ base }: { base: string }) {
     { keepPrevious: true },
   );
 
+  async function importRepromin(file: File) {
+    setImporting(true);
+    setImportError(null);
+    setImportResult(null);
+    const form = new FormData();
+    form.append("archivo", file);
+    try {
+      const result = await unwrap(
+        api.POST("/api/v1/repromin/import", {
+          body: {},
+          bodySerializer: () => form,
+        }),
+      );
+      setImportResult(result);
+      await reload();
+    } catch (err) {
+      setImportError(errorMessage(err));
+    } finally {
+      setImporting(false);
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  }
+
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
   return (
     <>
       <PageHeader
-        eyebrow="Registro"
         title="Proveedores"
         description={
           data ? (
@@ -98,10 +133,67 @@ export function SuppliersListView({ base }: { base: string }) {
               )}
             </>
           ) : (
-            "Estado de localidad, validaciones y vencimientos de cada proveedor."
+            "Estado de localidad, validaciones y vencimientos."
+          )
+        }
+        actions={
+          isAdmin && (
+            <>
+              <input
+                ref={fileInput}
+                type="file"
+                accept=".csv,text/csv"
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void importRepromin(file);
+                }}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={importing}
+                onClick={() => fileInput.current?.click()}
+                title="CSV con columnas: cuit,estado,vencimiento"
+              >
+                {importing ? (
+                  <LoaderCircle className="animate-spin" strokeWidth={1.5} />
+                ) : (
+                  <Upload strokeWidth={1.5} />
+                )}
+                Importar RE.PRO.MIN.
+              </Button>
+            </>
           )
         }
       />
+
+      {importError && <ErrorState message={importError} className="mb-4" />}
+
+      {importResult && (
+        <div className="bg-card mb-4 space-y-2 rounded-xl border p-4 text-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <CircleCheck className="text-success size-4" strokeWidth={1.5} />
+            <span>
+              Padrón actualizado: <strong className="font-mono">{importResult.updated}</strong>{" "}
+              registros, <strong className="font-mono">{importResult.reassessed}</strong>{" "}
+              proveedores re-evaluados.
+            </span>
+            {importResult.errors.length > 0 && (
+              <Chip tone="warning">
+                <span className="font-mono">{importResult.errors.length}</span> filas con error
+              </Chip>
+            )}
+          </div>
+          {importResult.errors.length > 0 && (
+            <ul className="text-danger space-y-1 pl-6 text-xs">
+              {importResult.errors.map((err, i) => (
+                <li key={i}>{err}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <div className="bg-card mb-4 grid gap-3 rounded-xl border p-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]">
         <SearchInput initial={q} onSearch={(value) => setParams({ q: value })} />

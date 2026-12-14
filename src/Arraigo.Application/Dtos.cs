@@ -99,9 +99,28 @@ public sealed record PayrollSnapshotDto(string Period, int TotalEmployees, int R
 public sealed record ProjectDto(Guid Id, string Name, string Department, bool RigiAdhered);
 
 public sealed record PurchaseOrderDto(Guid Id, Guid SupplierId, string SupplierName, DateOnly Date, decimal Amount,
-    string Currency, OrderType Type, string Description);
+    string Currency, decimal ConvertedAmount, string BaseCurrency, decimal? ExchangeRate, OrderType Type, string Description);
 
 public sealed record ImportResultDto(int Imported, IReadOnlyList<string> Errors);
+
+public sealed record ReprominImportResultDto(int Updated, int Reassessed, IReadOnlyList<string> Errors);
+
+public sealed record UpdateReprominRequest(ReprominStatus Status, DateOnly? ValidUntil);
+
+public sealed record ExchangeRateDto(Guid Id, string Currency, DateOnly EffectiveDate, decimal RateToArs);
+
+public sealed record UpsertExchangeRateRequest(string Currency, DateOnly EffectiveDate, decimal RateToArs);
+
+public sealed record AuditEntryDto(Guid Id, Guid? UserId, string? UserEmail, string? UserName, string Action, string Entity,
+    Guid EntityId, string? Before, string? After, DateTimeOffset At);
+
+public sealed record MiningCompanyDto(Guid Id, string LegalName, string Cuit, IReadOnlyList<ProjectDto> Projects);
+
+public sealed record CreateMiningCompanyRequest(string LegalName, string Cuit, string? AdminEmail = null, string? AdminPassword = null);
+
+public sealed record CreateProjectRequest(string Name, string Department, bool RigiAdhered);
+
+public sealed record SessionInfoDto(string Email, string DisplayName, string Role, Guid? OrganizationId, DateTimeOffset? ExpiresAt);
 
 public sealed record ExpiryAlertDto(Guid DocumentId, Guid SupplierId, string SupplierName, DocumentType Type, string TypeName,
     DateOnly ExpiresOn, int DaysLeft, bool Expired);

@@ -75,7 +75,7 @@ export function UploadZone({
   return (
     <div id="carga" className="scroll-mt-20 space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <Label htmlFor="tipo" className="section-title">
+        <Label htmlFor="tipo" className="text-sm font-medium">
           Cargar documento
         </Label>
         <Select value={type} onValueChange={(value) => onTypeChange(value as DocumentType)}>

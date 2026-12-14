@@ -19,7 +19,11 @@ namespace Arraigo.Infrastructure.Extraction;
 /// Prompts and schemas are versioned files in Extraction/Prompts ({type}.v1.md / {type}.v1.schema.json).
 /// Only ids and outcomes are logged, never the document or the extracted values.
 /// </summary>
-public sealed class LlmDocumentExtractor(AnthropicClient client, string model, ILogger<LlmDocumentExtractor> logger)
+public sealed class LlmDocumentExtractor(
+    AnthropicClient client,
+    string model,
+    TimeSpan timeout,
+    ILogger<LlmDocumentExtractor> logger)
     : IDocumentExtractor
 {
     public const string PromptVersion = "v1";
@@ -41,6 +45,9 @@ public sealed class LlmDocumentExtractor(AnthropicClient client, string model, I
                 },
             };
 
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeoutCts.CancelAfter(timeout);
+
         try
         {
             var response = await client.Messages.Create(new MessageCreateParams
@@ -56,7 +63,7 @@ public sealed class LlmDocumentExtractor(AnthropicClient client, string model, I
                         Content = new List<ContentBlockParam> { source, new TextBlockParam { Text = PromptStore.Prompt(type) } },
                     },
                 ],
-            }, ct);
+            }, timeoutCts.Token);
 
             if (response.StopReason == "refusal")
             {
@@ -69,6 +76,16 @@ public sealed class LlmDocumentExtractor(AnthropicClient client, string model, I
             var confidence = json.RootElement.GetProperty("confidence").EnumerateObject()
                 .ToDictionary(p => p.Name, p => Math.Clamp(p.Value.GetDouble(), 0, 1));
             return new ExtractionResult(json.RootElement.GetProperty("data").GetRawText(), confidence);
+        }
+        catch (AnthropicRateLimitException)
+        {
+            logger.LogWarning("Límite de tasa alcanzado en la API de Claude al extraer {Type}", type);
+            return ExtractionResult.Failed("límite de tasa del servicio de IA alcanzado; requiere revisión manual");
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            logger.LogWarning("Tiempo de espera agotado ({Timeout}s) al extraer {Type} con Claude", timeout.TotalSeconds, type);
+            return ExtractionResult.Failed("tiempo de espera agotado en la lectura con IA");
         }
         catch (AnthropicApiException ex)
         {
@@ -107,9 +124,10 @@ public static class LlmExtractorRegistration
     {
         // AnthropicClient reads ANTHROPIC_API_KEY from the environment; the key never lives in the repository.
         var model = configuration["Extraction:Llm:Model"] ?? "claude-haiku-5-5";
+        var timeoutSeconds = configuration.GetValue("Extraction:Llm:TimeoutSeconds", 60);
         services.AddSingleton(_ => new AnthropicClient());
         services.AddSingleton<IDocumentExtractor>(sp => new LlmDocumentExtractor(sp.GetRequiredService<AnthropicClient>(), model,
-            sp.GetRequiredService<ILogger<LlmDocumentExtractor>>()));
+            TimeSpan.FromSeconds(Math.Max(5, timeoutSeconds)), sp.GetRequiredService<ILogger<LlmDocumentExtractor>>()));
         return services;
     }
 }

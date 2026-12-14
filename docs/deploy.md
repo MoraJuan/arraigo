@@ -21,6 +21,8 @@ New → Database → PostgreSQL.
 ```
 ConnectionStrings__Default=Host=${{postgres.PGHOST}};Port=${{postgres.PGPORT}};Database=${{postgres.PGDATABASE}};Username=${{postgres.PGUSER}};Password=${{postgres.PGPASSWORD}}
 Jwt__Key=<64 caracteres aleatorios>
+Auth__CookieSameSite=None
+Storage__Provider=Local
 Storage__Root=/data/files
 Extraction__FakeDataDirectory=/data/demo-docs
 Extraction__Provider=Fake
@@ -29,7 +31,11 @@ Cors__Origins__0=https://<dominio-del-servicio-web>
 ASPNETCORE_ENVIRONMENT=Production
 ```
 
+Para usar almacenamiento de objetos (S3 / Cloudflare R2 / MinIO) en lugar del volumen local, cambiá `Storage__Provider=S3` y cargá `Storage__S3__Bucket`, `Storage__S3__Region`, `Storage__S3__ServiceUrl`, `Storage__S3__AccessKey` y `Storage__S3__SecretKey`.
+
 Para leer documentos reales con Claude, cambiá a `Extraction__Provider=Llm` y agregá `ANTHROPIC_API_KEY` como variable secreta.
+
+Para enviar correos reales de vencimientos y observaciones, configurá `Notifications__Provider=Resend` (con `Notifications__Resend__ApiKey`) o `Notifications__Provider=Smtp` (con `Notifications__Smtp__*`).
 
 4. Settings → Networking → *Generate Domain*.
 

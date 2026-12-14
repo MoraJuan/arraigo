@@ -1,4 +1,5 @@
 using Arraigo.Application.Dashboard;
+using Arraigo.Application.Orders;
 using Arraigo.Domain;
 
 using FluentAssertions;
@@ -159,5 +160,37 @@ public class DashboardCalculatorTests
         result.SanJuan.Value.Should().BeNull();
         result.Employment.Value.Should().BeNull();
         result.Monthly.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Mixed_ars_and_usd_orders_convert_with_rate_effective_on_order_date()
+    {
+        var rates = new List<ExchangeRatePoint>
+        {
+            new("USD", new(2026, 1, 1), 1000m),
+            new("USD", new(2026, 3, 1), 1200m),
+        };
+        var input = Scenario() with
+        {
+            Orders =
+            [
+                new(A, new(2026, 1, 10), 100_000m, OrderType.Goods, "ARS"),   // local SJ: 100,000 ARS
+                new(B, new(2026, 3, 5), 250m, OrderType.Goods, "USD"),        // local SJ: 250 * 1200 = 300,000 ARS
+                new(C, new(2026, 2, 15), 100m, OrderType.Goods, "USD"),       // non-local SJ: 100 * 1000 = 100,000 ARS
+            ],
+            BaseCurrency = "ARS",
+            ExchangeRates = rates,
+        };
+
+        var inArs = DashboardCalculator.Calculate(input);
+        inArs.SanJuan.Numerator.Should().Be(400_000m);
+        inArs.SanJuan.Denominator.Should().Be(500_000m);
+        inArs.SanJuan.Value.Should().Be(80m);
+
+        var inUsd = DashboardCalculator.Calculate(input with { BaseCurrency = "USD" });
+        // A: 100,000 / 1000 = 100 USD; B: 250 USD; C: 100 USD → 350 / 450 = 77.78%
+        inUsd.SanJuan.Numerator.Should().Be(350m);
+        inUsd.SanJuan.Denominator.Should().Be(450m);
+        inUsd.SanJuan.Value.Should().Be(77.78m);
     }
 }

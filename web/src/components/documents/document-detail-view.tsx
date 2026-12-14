@@ -43,8 +43,8 @@ export function DocumentHeader({
         {backLabel}
       </Link>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="section-title">{doc.supplierName}</p>
+        <div className="space-y-0.5">
+          <p className="text-muted-foreground text-xs font-medium">{doc.supplierName}</p>
           <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
             {documentTypeLabel[doc.type] ?? doc.typeName}
           </h1>
@@ -121,7 +121,7 @@ export function DocumentDetailView({
       <DocumentSplit doc={doc} scope={scope}>
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="section-title">Extracción por IA</h2>
+            <h2 className="text-sm font-medium">Extracción por IA</h2>
             {inFlight && (
               <span className="text-brand inline-flex items-center gap-1 text-xs">
                 <Radio className="size-3.5 animate-pulse" strokeWidth={1.5} />
@@ -133,7 +133,7 @@ export function DocumentDetailView({
           <ExtractedFields fields={doc.fields} analyzing={inFlight} />
         </section>
         <section className="space-y-3">
-          <h2 className="section-title">Observaciones</h2>
+          <h2 className="text-sm font-medium">Observaciones</h2>
           {inFlight ? (
             <p className="text-muted-foreground text-sm">
               Las validaciones se calculan cuando termina la lectura.

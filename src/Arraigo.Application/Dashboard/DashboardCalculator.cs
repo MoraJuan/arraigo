@@ -1,8 +1,9 @@
+using Arraigo.Application.Orders;
 using Arraigo.Domain;
 
 namespace Arraigo.Application.Dashboard;
 
-public sealed record DashboardOrder(Guid SupplierId, DateOnly Date, decimal Amount, OrderType Type);
+public sealed record DashboardOrder(Guid SupplierId, DateOnly Date, decimal Amount, OrderType Type, string Currency = "ARS");
 
 public sealed record DashboardSupplier(Guid Id, string Name, SupplierCategory? Category, string? Department, string? Province);
 
@@ -19,7 +20,9 @@ public sealed record DashboardInput(
     IReadOnlyList<DashboardSupplier> Suppliers,
     IReadOnlyList<EvaluationPoint> Evaluations,
     IReadOnlyList<PayrollPoint> Payrolls,
-    DashboardTargets Targets);
+    DashboardTargets Targets,
+    string BaseCurrency = "ARS",
+    IReadOnlyList<ExchangeRatePoint>? ExchangeRates = null);
 
 public sealed record IndicatorDto(string Label, decimal? Value, decimal Target, decimal Numerator, decimal Denominator,
     bool MeetsTarget, string? Note);
@@ -44,21 +47,27 @@ public sealed record DashboardResult(
 /// <summary>Pure computation of the project dashboard (spec §8). Each order uses the evaluation in force on its date.</summary>
 public static class DashboardCalculator
 {
-    private sealed record ScoredOrder(DashboardOrder Order, bool LocalSanJuan, bool LocalRigi)
+    private sealed record ScoredOrder(DashboardOrder Order, decimal BaseAmount, bool LocalSanJuan, bool LocalRigi)
     {
         public bool CountsForRigi => Order.Type is OrderType.Goods or OrderType.Works;
     }
 
     public static DashboardResult Calculate(DashboardInput input)
     {
+        var baseCurrency = ExchangeRateService.NormalizeCurrency(input.BaseCurrency);
+        var rates = input.ExchangeRates ?? [];
         var bySupplierEvals = input.Evaluations.ToLookup(e => e.SupplierId);
         var scored = input.Orders
-            .Select(o => new ScoredOrder(o,
-                IsLocalAt(bySupplierEvals[o.SupplierId], o.SupplierId, Regime.SanJuan2827M, o.Date),
-                IsLocalAt(bySupplierEvals[o.SupplierId], o.SupplierId, Regime.Rigi, o.Date)))
+            .Select(o =>
+            {
+                var (converted, _, _) = ExchangeRateService.Convert(o.Amount, o.Currency, baseCurrency, o.Date, rates);
+                return new ScoredOrder(o, converted,
+                    IsLocalAt(bySupplierEvals[o.SupplierId], o.SupplierId, Regime.SanJuan2827M, o.Date),
+                    IsLocalAt(bySupplierEvals[o.SupplierId], o.SupplierId, Regime.Rigi, o.Date));
+            })
             .ToList();
         var suppliers = input.Suppliers.ToDictionary(s => s.Id);
-        var total = scored.Sum(s => s.Order.Amount);
+        var total = scored.Sum(s => s.BaseAmount);
 
         return new DashboardResult(
             SanJuan: SanJuanIndicator(scored, input.Targets.SanJuanPct),
@@ -67,10 +76,10 @@ public static class DashboardCalculator
             Monthly: [.. scored.GroupBy(s => s.Order.Date.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture))
                 .OrderBy(g => g.Key, StringComparer.Ordinal)
                 .Select(g => new MonthlyPointDto(g.Key, SanJuanIndicator([.. g], 0).Value, RigiIndicator([.. g], 0).Value,
-                    g.Sum(s => s.Order.Amount)))],
+                    g.Sum(s => s.BaseAmount)))],
             TopNonLocal: [.. scored.Where(s => !s.LocalSanJuan)
                 .GroupBy(s => s.Order.SupplierId)
-                .Select(g => Impact(g.Key, g.Sum(s => s.Order.Amount), total, suppliers, scored))
+                .Select(g => Impact(g.Key, g.Sum(s => s.BaseAmount), total, suppliers, scored))
                 .OrderByDescending(i => i.Amount)
                 .Take(5)],
             ByCategory: [.. scored.GroupBy(s => suppliers.GetValueOrDefault(s.Order.SupplierId)?.Category?.ToString() ?? "SinCategoria")
@@ -80,7 +89,7 @@ public static class DashboardCalculator
                 .Select(g => Breakdown(g.Key, DepartmentLabel(g.Key, input.ProjectDepartment), [.. g]))
                 .OrderBy(b => DepartmentOrder(b.Key))],
             BySupplier: [.. scored.GroupBy(s => s.Order.SupplierId)
-                .Select(g => Impact(g.Key, g.Sum(s => s.Order.Amount), total, suppliers, scored))
+                .Select(g => Impact(g.Key, g.Sum(s => s.BaseAmount), total, suppliers, scored))
                 .OrderByDescending(i => i.Amount)]);
     }
 
@@ -93,16 +102,16 @@ public static class DashboardCalculator
 
     private static IndicatorDto SanJuanIndicator(List<ScoredOrder> orders, decimal target)
     {
-        var numerator = orders.Where(s => s.LocalSanJuan).Sum(s => s.Order.Amount);
-        var denominator = orders.Sum(s => s.Order.Amount);
+        var numerator = orders.Where(s => s.LocalSanJuan).Sum(s => s.BaseAmount);
+        var denominator = orders.Sum(s => s.BaseAmount);
         return Indicator("Compras a proveedores locales de San Juan", numerator, denominator, target, null);
     }
 
     private static IndicatorDto RigiIndicator(List<ScoredOrder> orders, decimal target)
     {
         var rigi = orders.Where(s => s.CountsForRigi).ToList();
-        return Indicator("Bienes y obras a proveedores locales (RIGI)", rigi.Where(s => s.LocalRigi).Sum(s => s.Order.Amount),
-            rigi.Sum(s => s.Order.Amount), target, "Las órdenes de servicios no entran en el cálculo del RIGI.");
+        return Indicator("Bienes y obras a proveedores locales (RIGI)", rigi.Where(s => s.LocalRigi).Sum(s => s.BaseAmount),
+            rigi.Sum(s => s.BaseAmount), target, "Las órdenes de servicios no entran en el cálculo del RIGI.");
     }
 
     private static IndicatorDto EmploymentIndicator(DashboardInput input, List<ScoredOrder> orders)
@@ -137,8 +146,8 @@ public static class DashboardCalculator
 
     private static BreakdownDto Breakdown(string key, string label, List<ScoredOrder> orders)
     {
-        var amount = orders.Sum(s => s.Order.Amount);
-        var local = orders.Where(s => s.LocalSanJuan).Sum(s => s.Order.Amount);
+        var amount = orders.Sum(s => s.BaseAmount);
+        var local = orders.Where(s => s.LocalSanJuan).Sum(s => s.BaseAmount);
         return new BreakdownDto(key, label, amount, local, Pct(local, amount));
     }
 

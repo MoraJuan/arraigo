@@ -184,18 +184,28 @@ await using (var scope = host.Services.CreateAsyncScope())
         _ => s.Employees > 40 ? 3 : 2,
     })).ToList();
 
+    // Monthly USD -> ARS exchange rates covering the seeded order window.
+    var rates = Enumerable.Range(0, 14)
+        .Select(m => new ExchangeRate("USD", new DateOnly(firstDay.Year, firstDay.Month, 1).AddMonths(m), 980m + m * 12m))
+        .ToList();
+    db.ExchangeRates.AddRange(rates);
+
     for (var i = 0; i < 600; i++)
     {
         var spec = weighted[random.Next(weighted.Count)];
         var project = i % 5 < 3 ? projects[0] : projects[1];
         var type = OrderTypeFor(spec.Category, random);
-        var amount = type switch
-        {
-            OrderType.Works => random.Next(8_000, 90_000) * 1_000m,
-            OrderType.Goods => random.Next(500, 28_000) * 1_000m,
-            _ => random.Next(1_200, 16_000) * 1_000m,
-        };
-        orders.Add(new PurchaseOrder(project.Id, supplierIds[spec.Name], firstDay.AddDays(random.Next(0, days)), amount, "ARS", type,
+        var orderDate = firstDay.AddDays(random.Next(0, days));
+        var isUsd = type != OrderType.Services && i % 5 == 0;
+        var amount = isUsd
+            ? (type == OrderType.Works ? random.Next(8, 85) * 1_000m : random.Next(2, 30) * 1_000m)
+            : type switch
+            {
+                OrderType.Works => random.Next(8_000, 90_000) * 1_000m,
+                OrderType.Goods => random.Next(500, 28_000) * 1_000m,
+                _ => random.Next(1_200, 16_000) * 1_000m,
+            };
+        orders.Add(new PurchaseOrder(project.Id, supplierIds[spec.Name], orderDate, amount, isUsd ? "USD" : "ARS", type,
             Description(type, random)));
     }
 

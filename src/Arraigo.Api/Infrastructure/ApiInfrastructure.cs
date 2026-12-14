@@ -22,6 +22,34 @@ public sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentUse
     /// <summary>The organization the caller belongs to; required for supplier and mining endpoints.</summary>
     public Guid RequireOrganization() =>
         OrganizationId ?? throw new ForbiddenException("Tu usuario no está asociado a una organización.");
+
+    public string Email => User.FindFirstValue("email") ?? "";
+    public string DisplayName => User.FindFirstValue("name") ?? "";
+    public DateTimeOffset? ExpiresAt =>
+        long.TryParse(User.FindFirstValue("exp"), out var exp) ? DateTimeOffset.FromUnixTimeSeconds(exp) : null;
+}
+
+public static class AuthCookies
+{
+    public const string TokenName = "arraigo_token";
+
+    public static CookieOptions Build(HttpContext http, IConfiguration configuration, IHostEnvironment env, DateTimeOffset? expires = null)
+    {
+        var sameSite = Enum.TryParse<SameSiteMode>(configuration["Auth:CookieSameSite"], true, out var parsed)
+            ? parsed
+            : SameSiteMode.Lax;
+        var secure = sameSite == SameSiteMode.None || http.Request.IsHttps || !env.IsDevelopment();
+
+        return new CookieOptions
+        {
+            HttpOnly = true,
+            IsEssential = true,
+            Path = "/",
+            SameSite = sameSite,
+            Secure = secure,
+            Expires = expires,
+        };
+    }
 }
 
 /// <summary>Maps application exceptions to RFC 7807 ProblemDetails with Spanish, user-facing messages.</summary>

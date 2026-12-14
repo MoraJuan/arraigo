@@ -15,8 +15,10 @@ public interface IAppDbContext
     DbSet<PayrollSnapshot> PayrollSnapshots { get; }
     DbSet<MiningProject> Projects { get; }
     DbSet<PurchaseOrder> PurchaseOrders { get; }
+    DbSet<ExchangeRate> ExchangeRates { get; }
     DbSet<LocalityEvaluation> Evaluations { get; }
     DbSet<AuditEntry> AuditLog { get; }
+    DbSet<NotificationLog> NotificationLogs { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 }
@@ -39,10 +41,36 @@ public interface IDocumentExtractor
     Task<ExtractionResult> ExtractAsync(DocumentType type, Stream file, string contentType, CancellationToken ct);
 }
 
+public sealed record ReprominEntry(string Cuit, ReprominStatus Status, DateOnly? ValidUntil);
+
 /// <summary>RE.PRO.MIN. (provincial registry of mining suppliers). Simulated in this project.</summary>
 public interface IRepromin
 {
     Task<ReprominStatus> GetStatusAsync(string cuit, CancellationToken ct);
+    Task UpsertAsync(ReprominEntry entry, CancellationToken ct);
+    Task<IReadOnlyList<ReprominEntry>> ListAsync(CancellationToken ct);
+}
+
+public sealed record NotificationMessage(string ToEmail, string Subject, string Body);
+
+public interface INotificationSender
+{
+    string Channel { get; }
+    Task SendAsync(NotificationMessage message, CancellationToken ct);
+}
+
+public sealed record UserSummary(Guid Id, string Email, string DisplayName, Guid? OrganizationId);
+
+public interface IUserDirectory
+{
+    Task<IReadOnlyList<UserSummary>> FindByOrganizationAsync(Guid organizationId, CancellationToken ct);
+    Task<IReadOnlyDictionary<Guid, UserSummary>> FindByIdsAsync(IEnumerable<Guid> userIds, CancellationToken ct);
+    Task CreateUserAsync(string email, string password, string displayName, string role, Guid? organizationId, CancellationToken ct);
+}
+
+public interface IDashboardPdfExporter
+{
+    byte[] Render(Dashboard.DashboardDto dashboard);
 }
 
 public interface IBackgroundJobs

@@ -42,9 +42,8 @@ export default function AlertsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Alertas"
         title="Vencimientos"
-        description="Documentos vencidos o por vencer: un documento vencido hace que el proveedor deje de ser local."
+        description="Un documento vencido suspende la condición de proveedor local hasta su renovación."
         actions={
           data && (
             <>

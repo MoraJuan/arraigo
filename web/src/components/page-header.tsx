@@ -14,7 +14,7 @@ export function PageHeader({
   return (
     <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0 space-y-1">
-        {eyebrow && <div className="section-title">{eyebrow}</div>}
+        {eyebrow && <p className="text-muted-foreground text-xs font-medium">{eyebrow}</p>}
         <h1 className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">{title}</h1>
         {description && <p className="text-muted-foreground text-sm">{description}</p>}
       </div>
@@ -23,7 +23,7 @@ export function PageHeader({
   );
 }
 
-/** Card panel with an uppercase section title. */
+/** Calm card panel with an optional title bar (uses h2 for semantic section structure). */
 export function Panel({
   title,
   actions,
@@ -41,7 +41,7 @@ export function Panel({
     <section className={`bg-card rounded-xl border ${className}`}>
       {(title || actions) && (
         <div className="flex items-center justify-between gap-3 border-b px-5 py-3">
-          {title && <h2 className="section-title">{title}</h2>}
+          {title && <h2 className="text-sm font-medium">{title}</h2>}
           {actions}
         </div>
       )}

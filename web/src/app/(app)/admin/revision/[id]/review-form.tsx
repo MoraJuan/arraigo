@@ -163,7 +163,7 @@ export function ReviewForm({ doc, onDone }: { doc: DocumentDetail; onDone: () =>
   return (
     <div className="space-y-5">
       <section className="space-y-3">
-        <h2 className="section-title">Campos extraídos · editables</h2>
+        <h2 className="text-sm font-medium">Campos extraídos · editables</h2>
         {entries.length === 0 && (
           <p className="text-muted-foreground text-sm">La IA no devolvió campos.</p>
         )}

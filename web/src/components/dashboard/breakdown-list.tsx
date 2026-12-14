@@ -1,8 +1,14 @@
 import type { Breakdown } from "@/lib/api/types";
-import { formatArs, formatArsCompact, formatPct } from "@/lib/format";
+import { formatMoney, formatMoneyCompact, formatPct } from "@/lib/format";
 
 /** Rows with the amount bought and the share that went to local suppliers. */
-export function BreakdownList({ rows }: { rows: Breakdown[] }) {
+export function BreakdownList({
+  rows,
+  currency = "ARS",
+}: {
+  rows: Breakdown[];
+  currency?: string;
+}) {
   if (rows.length === 0) return <p className="text-muted-foreground text-sm">Sin compras.</p>;
   const max = Math.max(...rows.map((r) => r.amount), 1);
   return (
@@ -11,8 +17,8 @@ export function BreakdownList({ rows }: { rows: Breakdown[] }) {
         <li key={row.key} className="space-y-1.5">
           <div className="flex items-baseline justify-between gap-3 text-sm">
             <span className="truncate">{row.label}</span>
-            <span className="shrink-0 font-mono text-xs" title={formatArs(row.amount)}>
-              {formatArsCompact(row.amount)}
+            <span className="shrink-0 font-mono text-xs" title={formatMoney(row.amount, currency)}>
+              {formatMoneyCompact(row.amount, currency)}
             </span>
           </div>
           <div className="bg-track h-2 w-full rounded-full">
@@ -29,7 +35,7 @@ export function BreakdownList({ rows }: { rows: Breakdown[] }) {
           <p className="text-muted-foreground text-xs">
             Local San Juan{" "}
             <span className="text-foreground font-mono">{formatPct(row.localPct)}</span> ·{" "}
-            <span className="font-mono">{formatArsCompact(row.localAmount)}</span>
+            <span className="font-mono">{formatMoneyCompact(row.localAmount, currency)}</span>
           </p>
         </li>
       ))}

@@ -3,17 +3,16 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { LogoMark } from "@/components/brand";
-import { homeFor, useHydrated, useSession } from "@/lib/session";
+import { homeFor, useSessionState } from "@/lib/session";
 
 export default function Home() {
-  const hydrated = useHydrated();
-  const session = useSession();
+  const { session, ready } = useSessionState();
   const router = useRouter();
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!ready) return;
     router.replace(session ? homeFor(session.role) : "/login");
-  }, [hydrated, session, router]);
+  }, [ready, session, router]);
 
   return (
     <div className="grid min-h-dvh place-items-center">

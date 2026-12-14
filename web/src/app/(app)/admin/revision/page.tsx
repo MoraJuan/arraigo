@@ -28,9 +28,8 @@ export default function ReviewQueuePage() {
   return (
     <>
       <PageHeader
-        eyebrow="Administración"
         title="Cola de revisión"
-        description="Documentos que la IA no pudo leer con confianza suficiente. Corregí los campos y aprobalos o rechazalos."
+        description="Documentos con baja confianza de lectura pendientes de corrección o rechazo."
         actions={
           data && (
             <Chip tone={queue.length > 0 ? "warning" : "success"}>

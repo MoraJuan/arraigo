@@ -1,6 +1,6 @@
 "use client";
 
-import { Info } from "lucide-react";
+import { Download, FileSpreadsheet, Info, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { BreakdownList } from "@/components/dashboard/breakdown-list";
@@ -9,6 +9,7 @@ import { MonthlyChart } from "@/components/dashboard/monthly-chart";
 import { PageHeader, Panel } from "@/components/page-header";
 import { CardsSkeleton, EmptyState, ErrorState, TableSkeleton } from "@/components/states";
 import { Chip, LocalMark } from "@/components/status";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -19,9 +20,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useApi } from "@/hooks/use-api";
-import { api, unwrap } from "@/lib/api/client";
+import { API_URL, api, errorMessage, unwrap } from "@/lib/api/client";
 import type { Dashboard } from "@/lib/api/types";
-import { formatArs, formatDate, formatPct } from "@/lib/format";
+import { formatDate, formatMoney, formatNumber, formatPct } from "@/lib/format";
 
 const supplierHref = (id: string) => `/minera/proveedores/${id}`;
 
@@ -30,16 +31,19 @@ export default function DashboardPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [currency, setCurrency] = useState<"ARS" | "USD">("ARS");
+  const [exporting, setExporting] = useState<"pdf" | "csv" | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const projectId = selected ?? projects.data?.[0]?.id ?? null;
   const dashboard = useApi<Dashboard>(
-    projectId ? `dashboard:${projectId}:${from}:${to}` : null,
+    projectId ? `dashboard:${projectId}:${from}:${to}:${currency}` : null,
     () =>
       unwrap(
         api.GET("/api/v1/proyectos/{id}/tablero", {
           params: {
             path: { id: projectId! },
-            query: { desde: from || undefined, hasta: to || undefined },
+            query: { desde: from || undefined, hasta: to || undefined, moneda: currency },
           },
         }),
       ),
@@ -48,26 +52,89 @@ export default function DashboardPage() {
 
   const d = dashboard.data;
 
+  async function downloadExport(format: "pdf" | "csv") {
+    if (!projectId) return;
+    setExporting(format);
+    setExportError(null);
+    try {
+      const qs = new URLSearchParams({ formato: format, moneda: currency });
+      if (from) qs.set("desde", from);
+      if (to) qs.set("hasta", to);
+      const res = await fetch(`${API_URL}/api/v1/proyectos/${projectId}/tablero/export?${qs}`, {
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("No pudimos generar el archivo.");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `tablero-${projectId.slice(0, 8)}.${format}`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setExportError(errorMessage(err));
+    } finally {
+      setExporting(null);
+    }
+  }
+
   return (
     <>
       <PageHeader
-        eyebrow="Tablero de impacto"
-        title={d ? d.projectName : "Metas de arraigo provincial"}
+        title={d ? d.projectName : "Tablero de impacto"}
         description={
           d ? (
             <>
-              Departamento {d.department} · {d.rigiAdhered ? "Adherido al RIGI" : "Sin RIGI"} ·
-              Período <span className="font-mono">{formatDate(d.from)}</span> –{" "}
+              {d.department} · {d.rigiAdhered ? "Adherido al RIGI" : "Sin RIGI"} ·{" "}
+              <span className="font-mono">{formatDate(d.from)}</span> –{" "}
               <span className="font-mono">{formatDate(d.to)}</span>
+              {d.usdToArsRate && (
+                <>
+                  {" "}
+                  · TC <span className="font-mono">1 USD = ${formatNumber(d.usdToArsRate)}</span>
+                </>
+              )}
             </>
           ) : (
-            "Cuánto le compra el proyecto a proveedores locales, contra las metas de cada régimen."
+            "Compras locales y empleo provincial contra las metas de cada régimen."
+          )
+        }
+        actions={
+          projectId && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={exporting !== null}
+                onClick={() => void downloadExport("csv")}
+              >
+                {exporting === "csv" ? (
+                  <LoaderCircle className="animate-spin" strokeWidth={1.5} />
+                ) : (
+                  <FileSpreadsheet strokeWidth={1.5} />
+                )}
+                CSV
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={exporting !== null}
+                onClick={() => void downloadExport("pdf")}
+              >
+                {exporting === "pdf" ? (
+                  <LoaderCircle className="animate-spin" strokeWidth={1.5} />
+                ) : (
+                  <Download strokeWidth={1.5} />
+                )}
+                PDF
+              </Button>
+            </>
           )
         }
       />
 
-      <div className="bg-card mb-6 flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-end">
-        <div className="space-y-1.5 sm:w-72">
+      <div className="bg-card mb-6 flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:flex-wrap sm:items-end">
+        <div className="space-y-1.5 sm:w-64">
           <Label htmlFor="project" className="text-muted-foreground text-xs">
             Proyecto
           </Label>
@@ -84,6 +151,7 @@ export default function DashboardPage() {
             </SelectContent>
           </Select>
         </div>
+
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label htmlFor="from" className="text-muted-foreground text-xs">
@@ -98,10 +166,26 @@ export default function DashboardPage() {
             <Input id="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
           </div>
         </div>
+
+        <div className="space-y-1.5 sm:w-28">
+          <Label htmlFor="currency" className="text-muted-foreground text-xs">
+            Moneda
+          </Label>
+          <Select value={currency} onValueChange={(v) => setCurrency(v as "ARS" | "USD")}>
+            <SelectTrigger id="currency" className="w-full font-mono">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ARS">ARS</SelectItem>
+              <SelectItem value="USD">USD</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
         {d && d.ruleVersions.length > 0 && (
-          <p className="text-muted-foreground text-xs sm:ml-auto sm:text-right">
-            Reglas aplicadas
-            <span className="mt-1 flex flex-wrap gap-1 sm:justify-end">
+          <div className="text-muted-foreground text-xs sm:ml-auto sm:text-right">
+            <span>Reglas aplicadas</span>
+            <div className="mt-1 flex flex-wrap gap-1 sm:justify-end">
               {d.ruleVersions.map((v) => (
                 <span
                   key={v}
@@ -110,11 +194,12 @@ export default function DashboardPage() {
                   {v}
                 </span>
               ))}
-            </span>
-          </p>
+            </div>
+          </div>
         )}
       </div>
 
+      {exportError && <ErrorState message={exportError} className="mb-4" />}
       {projects.error && <ErrorState message={projects.error} onRetry={projects.reload} />}
       {projects.data?.length === 0 && (
         <EmptyState title="No hay proyectos" description="Tu minera todavía no tiene proyectos." />
@@ -134,7 +219,7 @@ export default function DashboardPage() {
 }
 
 function DashboardBody({ d }: { d: Dashboard }) {
-  const { data } = d;
+  const { data, currency } = d;
   const notLocalSanJuan = data.bySupplier.filter((s) => !s.isLocalSanJuan);
   const notLocalRigi = data.bySupplier.filter((s) => !s.isLocalRigi);
 
@@ -144,25 +229,26 @@ function DashboardBody({ d }: { d: Dashboard }) {
         <IndicatorCard
           title="Compras San Juan"
           indicator={data.sanJuan}
-          unit="ars"
+          unit="money"
+          currency={currency}
           laggards={notLocalSanJuan}
           supplierHref={supplierHref}
         />
         {data.rigi ? (
           <IndicatorCard
-            title="RIGI · Contratación local"
+            title="RIGI · Bienes y obras"
             indicator={data.rigi}
-            unit="ars"
+            unit="money"
+            currency={currency}
             laggards={notLocalRigi}
             supplierHref={supplierHref}
           />
         ) : (
           <article className="bg-card flex h-full flex-col justify-center gap-2 rounded-xl border border-dashed p-5 text-sm">
-            <h3 className="font-semibold">RIGI · Contratación local</h3>
-            <p className="text-muted-foreground flex gap-2">
+            <h2 className="text-sm font-semibold">RIGI · Bienes y obras</h2>
+            <p className="text-muted-foreground flex gap-2 text-xs">
               <Info className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
-              Este proyecto no adhiere al RIGI, así que no aplica la meta de contratación local
-              nacional.
+              Este proyecto no adhiere al RIGI.
             </p>
           </article>
         )}
@@ -182,11 +268,12 @@ function DashboardBody({ d }: { d: Dashboard }) {
             points={data.monthly}
             sanJuanTarget={data.sanJuan.target}
             rigiTarget={data.rigi?.target}
+            currency={currency}
           />
         )}
       </Panel>
 
-      <Panel title="Top 5 que más bajan el porcentaje" bodyClassName="p-0">
+      <Panel title="Proveedores no locales de mayor peso" bodyClassName="p-0">
         {data.topNonLocal.length === 0 ? (
           <p className="text-muted-foreground p-5 text-sm">
             Todas las compras del período fueron a proveedores locales.
@@ -203,14 +290,14 @@ function DashboardBody({ d }: { d: Dashboard }) {
                 </span>
                 <Link
                   href={supplierHref(s.supplierId)}
-                  className="hover:text-brand min-w-0 flex-1 truncate font-medium"
+                  className="hover:text-brand min-w-0 flex-1 truncate text-sm font-medium"
                 >
                   {s.name}
                 </Link>
                 <div className="flex flex-wrap items-center gap-2 sm:gap-4">
                   <LocalMark value={s.isLocalSanJuan} label="SJ" />
                   {d.rigiAdhered && <LocalMark value={s.isLocalRigi} label="RIGI" />}
-                  <span className="font-mono text-sm">{formatArs(s.amount)}</span>
+                  <span className="font-mono text-sm">{formatMoney(s.amount, currency)}</span>
                   <Chip tone="danger" className="font-mono">
                     −{formatPct(s.sharePct)}
                   </Chip>
@@ -223,10 +310,10 @@ function DashboardBody({ d }: { d: Dashboard }) {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Por categoría">
-          <BreakdownList rows={data.byCategory} />
+          <BreakdownList rows={data.byCategory} currency={currency} />
         </Panel>
         <Panel title="Por departamento del proveedor">
-          <BreakdownList rows={data.byDepartment} />
+          <BreakdownList rows={data.byDepartment} currency={currency} />
         </Panel>
       </div>
     </div>

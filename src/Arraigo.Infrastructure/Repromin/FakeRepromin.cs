@@ -31,4 +31,26 @@ public sealed class FakeRepromin(ArraigoDbContext db, TimeProvider clock) : IRep
         var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
         return record.Status == ReprominStatus.Registered && record.ValidUntil < today ? ReprominStatus.Expired : record.Status;
     }
+
+    public async Task UpsertAsync(ReprominEntry entry, CancellationToken ct)
+    {
+        var existing = await db.ReprominRegistry.FirstOrDefaultAsync(r => r.Cuit == entry.Cuit, ct);
+        if (existing is null)
+        {
+            db.ReprominRegistry.Add(new ReprominRecord { Cuit = entry.Cuit, Status = entry.Status, ValidUntil = entry.ValidUntil });
+        }
+        else
+        {
+            existing.Status = entry.Status;
+            existing.ValidUntil = entry.ValidUntil;
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<ReprominEntry>> ListAsync(CancellationToken ct) =>
+        await db.ReprominRegistry.AsNoTracking()
+            .OrderBy(r => r.Cuit)
+            .Select(r => new ReprominEntry(r.Cuit, r.Status, r.ValidUntil))
+            .ToListAsync(ct);
 }

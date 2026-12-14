@@ -1,5 +1,6 @@
 using System.Text.Json;
 
+using Arraigo.Application.Notifications;
 using Arraigo.Application.Suppliers;
 using Arraigo.Domain;
 using Arraigo.Domain.Documents;
@@ -11,6 +12,7 @@ namespace Arraigo.Application.Review;
 public sealed class ReviewService(
     IAppDbContext db,
     SupplierAssessmentService assessment,
+    NotificationService notifications,
     ValidationOptions options,
     TimeProvider clock)
 {
@@ -55,6 +57,11 @@ public sealed class ReviewService(
         await assessment.AssessAsync(doc.SupplierId, ct);
 
         var name = await db.Suppliers.Where(s => s.Id == doc.SupplierId).Select(s => s.LegalName).FirstAsync(ct);
+        if (doc.Status == DocumentStatus.Rejected)
+        {
+            await notifications.NotifyDocumentStatusAsync(doc, name, ct);
+        }
+
         return doc.ToDetail(name);
     }
 

@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Arraigo.Application.Orders;
 
-public sealed class PurchaseOrderService(IAppDbContext db)
+public sealed class PurchaseOrderService(IAppDbContext db, ExchangeRateService exchangeRates)
 {
     public const string CsvHeader = "fecha,cuit_proveedor,monto,moneda,tipo,descripcion";
 
@@ -19,11 +19,42 @@ public sealed class PurchaseOrderService(IAppDbContext db)
         var size = Math.Clamp(pageSize, 1, 200);
         var query = db.PurchaseOrders.AsNoTracking().Where(o => o.ProjectId == projectId);
         var total = await query.CountAsync(ct);
-        var rows = await query.OrderByDescending(o => o.Date)
+        var raw = await query.OrderByDescending(o => o.Date)
             .Skip((Math.Max(1, page) - 1) * size).Take(size)
-            .Join(db.Suppliers, o => o.SupplierId, s => s.Id, (o, s) =>
-                new PurchaseOrderDto(o.Id, o.SupplierId, s.LegalName, o.Date, o.Amount, o.Currency, o.Type, o.Description))
+            .Join(db.Suppliers, o => o.SupplierId, s => s.Id, (o, s) => new
+            {
+                o.Id,
+                o.SupplierId,
+                s.LegalName,
+                o.Date,
+                o.Amount,
+                o.Currency,
+                o.Type,
+                o.Description,
+            })
             .ToListAsync(ct);
+        var rates = await exchangeRates.LoadPointsAsync(ct);
+        var rows = raw.Select(o =>
+        {
+            decimal converted = o.Amount;
+            decimal? rateUsed = 1m;
+            if (!string.Equals(o.Currency, ExchangeRateService.DefaultBaseCurrency, StringComparison.OrdinalIgnoreCase))
+            {
+                var rate = ExchangeRateService.RateAt(rates, o.Currency, o.Date);
+                if (rate is not null)
+                {
+                    converted = Math.Round(o.Amount * rate.RateToArs, 2, MidpointRounding.AwayFromZero);
+                    rateUsed = rate.RateToArs;
+                }
+                else
+                {
+                    rateUsed = null;
+                }
+            }
+
+            return new PurchaseOrderDto(o.Id, o.SupplierId, o.LegalName, o.Date, o.Amount, o.Currency,
+                converted, ExchangeRateService.DefaultBaseCurrency, rateUsed, o.Type, o.Description);
+        }).ToList();
         return new PagedResult<PurchaseOrderDto>(rows, Math.Max(1, page), size, total);
     }
 

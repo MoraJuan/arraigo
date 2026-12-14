@@ -1,3 +1,4 @@
+using Arraigo.Application.Notifications;
 using Arraigo.Application.Rules;
 using Arraigo.Domain;
 using Arraigo.Domain.Documents;
@@ -16,6 +17,7 @@ public sealed class SupplierAssessmentService(
     IAppDbContext db,
     IRuleEvaluator rules,
     IRepromin repromin,
+    NotificationService notifications,
     ValidationOptions options,
     TimeProvider clock,
     ILogger<SupplierAssessmentService> logger)
@@ -50,6 +52,12 @@ public sealed class SupplierAssessmentService(
 
         db.Evaluations.AddRange(evaluations);
         await db.SaveChangesAsync(ct);
+
+        foreach (var doc in current.Where(d => d.Status is DocumentStatus.Observed or DocumentStatus.NeedsReview))
+        {
+            await notifications.NotifyDocumentStatusAsync(doc, supplier.LegalName, ct);
+        }
+
         logger.LogInformation("Proveedor {SupplierId} evaluado: {Results}", supplierId,
             string.Join(", ", evaluations.Select(e => $"{e.Regime}={e.IsLocal}")));
         return evaluations;

@@ -1,5 +1,5 @@
 import createClient, { type Middleware } from "openapi-fetch";
-import { clearSession, getSession } from "@/lib/session";
+import { clearSession } from "@/lib/session";
 import type { paths } from "./schema";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5200";
@@ -17,11 +17,6 @@ export class ApiError extends Error {
 }
 
 const auth: Middleware = {
-  onRequest({ request }) {
-    const session = getSession();
-    if (session) request.headers.set("Authorization", `Bearer ${session.token}`);
-    return request;
-  },
   onResponse({ request, response }) {
     // The app shell reacts to the cleared session and redirects to /login.
     if (response.status === 401 && !new URL(request.url).pathname.includes("/auth/")) {
@@ -31,7 +26,7 @@ const auth: Middleware = {
   },
 };
 
-export const api = createClient<paths>({ baseUrl: API_URL });
+export const api = createClient<paths>({ baseUrl: API_URL, credentials: "include" });
 api.use(auth);
 
 type ProblemDetails = { title?: string; detail?: string; errors?: Record<string, string[]> };

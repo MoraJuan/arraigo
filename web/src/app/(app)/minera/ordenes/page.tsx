@@ -33,7 +33,7 @@ import {
 import { useApi } from "@/hooks/use-api";
 import { api, errorMessage, unwrap } from "@/lib/api/client";
 import type { ImportResult } from "@/lib/api/types";
-import { formatArs, formatDate } from "@/lib/format";
+import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { orderTypeLabel } from "@/lib/labels";
 
 const PAGE_SIZE = 25;
@@ -92,13 +92,12 @@ export default function OrdersPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Compras"
         title="Órdenes de compra"
         description={
           orders.data ? (
             <>
-              <span className="font-mono">{orders.data.total}</span> órdenes registradas en el
-              proyecto.
+              <span className="font-mono">{orders.data.total}</span> órdenes en el proyecto. Las
+              órdenes en USD se convierten al tipo de cambio vigente en su fecha.
             </>
           ) : (
             "Historial de órdenes e importación masiva desde CSV."
@@ -157,7 +156,7 @@ export default function OrdersPage() {
           </Select>
         </div>
         <p className="text-muted-foreground text-xs">
-          Formato CSV:{" "}
+          CSV:{" "}
           <code className="bg-muted rounded px-1.5 py-0.5 font-mono text-[11px]">
             fecha,cuit_proveedor,monto,moneda,tipo,descripcion
           </code>
@@ -200,7 +199,7 @@ export default function OrdersPage() {
         <EmptyState
           icon={<ReceiptText className="size-6" strokeWidth={1.5} />}
           title="No hay órdenes cargadas"
-          description="Importá un archivo CSV con órdenes de compra para ver su impacto en el tablero."
+          description="Importá un CSV con órdenes de compra para ver su impacto en el tablero."
         />
       ) : orders.data ? (
         <div className="bg-card overflow-hidden rounded-xl border">
@@ -215,28 +214,38 @@ export default function OrdersPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {orders.data.items.map((o) => (
-                <TableRow key={o.id}>
-                  <TableCell className="font-mono text-xs">{formatDate(o.date)}</TableCell>
-                  <TableCell className="max-w-[16rem]">
-                    <Link
-                      href={`/minera/proveedores/${o.supplierId}`}
-                      className="hover:text-brand block truncate font-medium"
-                    >
-                      {o.supplierName}
-                    </Link>
-                  </TableCell>
-                  <TableCell>
-                    <Chip tone="neutral">{orderTypeLabel[o.type]}</Chip>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground hidden max-w-[20rem] truncate text-sm md:table-cell">
-                    {o.description || "—"}
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-sm">
-                    {o.currency === "ARS" ? formatArs(o.amount) : `${o.currency} ${o.amount}`}
-                  </TableCell>
-                </TableRow>
-              ))}
+              {orders.data.items.map((o) => {
+                const isForeign = o.currency.toUpperCase() !== o.baseCurrency.toUpperCase();
+                return (
+                  <TableRow key={o.id}>
+                    <TableCell className="font-mono text-xs">{formatDate(o.date)}</TableCell>
+                    <TableCell className="max-w-[16rem]">
+                      <Link
+                        href={`/minera/proveedores/${o.supplierId}`}
+                        className="hover:text-brand block truncate font-medium"
+                      >
+                        {o.supplierName}
+                      </Link>
+                    </TableCell>
+                    <TableCell>
+                      <Chip tone="neutral">{orderTypeLabel[o.type]}</Chip>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground hidden max-w-[18rem] truncate text-sm md:table-cell">
+                      {o.description || "—"}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-sm">
+                      <span className="block">{formatMoney(o.amount, o.currency)}</span>
+                      {isForeign && (
+                        <span className="text-muted-foreground block text-[11px]">
+                          {o.exchangeRate
+                            ? `${formatMoney(o.convertedAmount, o.baseCurrency)} · TC ${formatNumber(o.exchangeRate)}`
+                            : "Sin tipo de cambio"}
+                        </span>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
           <div className="text-muted-foreground flex items-center justify-between border-t px-4 py-2.5 text-xs">
