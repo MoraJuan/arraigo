@@ -1,0 +1,12 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "RAILPACK",
+    "buildCommand": "dotnet publish src/Arraigo.Api -c Release -o out/api && dotnet publish seed -c Release -o out/seed"
+  },
+  "deploy": {
+    "startCommand": "sh scripts/railway-start.sh",
+    "healthcheckPath": "/health",
+    "restartPolicyType": "ON_FAILURE"
+  }
+}

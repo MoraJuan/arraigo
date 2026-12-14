@@ -29,7 +29,7 @@ QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
 const string DemoPassword = "Demo1234!";
 var root = FindRepoRoot();
-var demoDocs = Path.Combine(root, "seed", "demo-docs");
+var defaultDemoDocs = Path.Combine(root, "seed", "demo-docs");
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.Configuration.Sources.Clear();
@@ -38,13 +38,14 @@ builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
     ["ConnectionStrings:Default"] = "Host=localhost;Port=5432;Database=arraigo;Username=postgres;Password=postgres",
     ["Jobs:Mode"] = "Inline",
     ["Extraction:Provider"] = "Fake",
-    ["Extraction:FakeDataDirectory"] = demoDocs,
+    ["Extraction:FakeDataDirectory"] = defaultDemoDocs,
     ["Rules:Directory"] = Path.Combine(root, "rules"),
     ["Storage:Root"] = Path.Combine(root, "src", "Arraigo.Api", "App_Data", "files"),
     ["Logging:LogLevel:Default"] = "Warning",
     ["Logging:LogLevel:Arraigo.Seed"] = "Information",
 });
 builder.Configuration.AddEnvironmentVariables();
+var demoDocs = Path.GetFullPath(builder.Configuration["Extraction:FakeDataDirectory"]!);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, root);
 builder.Services.AddScoped<IBackgroundJobs, CollectingJobs>(); // the seed processes documents itself, once per supplier
@@ -59,6 +60,15 @@ var random = new Random(2827);
 await using (var scope = host.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ArraigoDbContext>();
+
+    // --if-empty: used on deploy, so a restart never wipes an existing demo.
+    if (args.Contains("--if-empty") && await db.Database.CanConnectAsync()
+        && (await db.Database.GetAppliedMigrationsAsync()).Any() && await db.MiningCompanies.AnyAsync())
+    {
+        log.LogInformation("La base ya tiene datos: no se regenera la demo.");
+        return;
+    }
+
     log.LogInformation("Recreando la base de datos…");
     await db.Database.EnsureDeletedAsync();
 }

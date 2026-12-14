@@ -17,6 +17,12 @@ using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Railway (and most PaaS) assign the port through PORT.
+if (Environment.GetEnvironmentVariable("PORT") is { Length: > 0 } port)
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+}
+
 builder.Host.UseSerilog((ctx, cfg) => cfg.ReadFrom.Configuration(ctx.Configuration).WriteTo.Console());
 
 builder.Services.AddProblemDetails();
