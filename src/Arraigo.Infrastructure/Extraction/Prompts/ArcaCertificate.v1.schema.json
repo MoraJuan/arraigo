@@ -1,0 +1,115 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "data",
+    "confidence"
+  ],
+  "properties": {
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cuit",
+        "legalName",
+        "fiscalProvince",
+        "fiscalDepartment",
+        "fiscalLocality",
+        "activities",
+        "issuedOn"
+      ],
+      "properties": {
+        "cuit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "CUIT de 11 dígitos sin guiones"
+        },
+        "legalName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fiscalProvince": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fiscalDepartment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fiscalLocality": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "activities": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "issuedOn": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Fecha AAAA-MM-DD"
+        }
+      }
+    },
+    "confidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cuit",
+        "legalName",
+        "fiscalProvince",
+        "fiscalDepartment",
+        "fiscalLocality",
+        "activities",
+        "issuedOn"
+      ],
+      "properties": {
+        "cuit": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "legalName": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "fiscalProvince": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "fiscalDepartment": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "fiscalLocality": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "activities": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "issuedOn": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        }
+      }
+    }
+  }
+}

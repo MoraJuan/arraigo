@@ -1,0 +1,88 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "data",
+    "confidence"
+  ],
+  "properties": {
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "insuredCuit",
+        "insurer",
+        "validFrom",
+        "validTo",
+        "coveredWorkers"
+      ],
+      "properties": {
+        "insuredCuit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "insurer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "validFrom": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Fecha AAAA-MM-DD"
+        },
+        "validTo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Fecha AAAA-MM-DD"
+        },
+        "coveredWorkers": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "confidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "insuredCuit",
+        "insurer",
+        "validFrom",
+        "validTo",
+        "coveredWorkers"
+      ],
+      "properties": {
+        "insuredCuit": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "insurer": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "validFrom": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "validTo": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "coveredWorkers": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        }
+      }
+    }
+  }
+}

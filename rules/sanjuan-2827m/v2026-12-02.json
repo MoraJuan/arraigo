@@ -4,7 +4,14 @@
   "validFrom": "2026-12-02",
   "source": "Ley provincial 2827-M de Desarrollo Local Minero (San Juan), reglamentada por el Decreto 10/2026.",
   "notes": "A VERIFICAR contra el texto oficial: umbrales tomados de cobertura periodística. El 51% de capital figuraba en el proyecto de ley; confirmar si quedó en el texto final.",
-  "parameters": { "minResidentEmployeesPct": 80, "minLocalCapitalPct": 51 },
+  "parameters": {
+    "minResidentEmployeesPct": 80,
+    "minLocalCapitalPct": 51
+  },
+  "targets": {
+    "localPurchasesPct": 60,
+    "localEmploymentPct": 80
+  },
   "rules": [
     {
       "name": "ReprominVigente",

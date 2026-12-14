@@ -1,0 +1,89 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "data",
+    "confidence"
+  ],
+  "properties": {
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cuit",
+        "period",
+        "employees"
+      ],
+      "properties": {
+        "cuit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "period": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Período AAAA-MM"
+        },
+        "employees": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "cuil",
+              "department",
+              "province"
+            ],
+            "properties": {
+              "cuil": {
+                "type": "string"
+              },
+              "department": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "province": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "confidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cuit",
+        "period",
+        "employees"
+      ],
+      "properties": {
+        "cuit": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "period": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "employees": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        }
+      }
+    }
+  }
+}

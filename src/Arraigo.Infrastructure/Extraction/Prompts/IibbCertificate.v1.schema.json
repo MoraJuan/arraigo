@@ -1,0 +1,81 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "data",
+    "confidence"
+  ],
+  "properties": {
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cuit",
+        "regime",
+        "seatJurisdiction",
+        "issuedOn"
+      ],
+      "properties": {
+        "cuit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "regime": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "SanJuanLocal",
+            "MultilateralAgreement",
+            "OtherProvince",
+            null
+          ]
+        },
+        "seatJurisdiction": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "issuedOn": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Fecha AAAA-MM-DD"
+        }
+      }
+    },
+    "confidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cuit",
+        "regime",
+        "seatJurisdiction",
+        "issuedOn"
+      ],
+      "properties": {
+        "cuit": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "regime": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "seatJurisdiction": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "issuedOn": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        }
+      }
+    }
+  }
+}

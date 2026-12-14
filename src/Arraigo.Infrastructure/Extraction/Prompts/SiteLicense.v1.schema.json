@@ -1,0 +1,130 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "data",
+    "confidence"
+  ],
+  "properties": {
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cuit",
+        "address",
+        "locality",
+        "department",
+        "province",
+        "siteType",
+        "municipality",
+        "expiresOnDate"
+      ],
+      "properties": {
+        "cuit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "address": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "locality": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "department": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "province": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "siteType": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "None",
+            "Workshop",
+            "Warehouse",
+            "Office",
+            null
+          ]
+        },
+        "municipality": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expiresOnDate": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Fecha AAAA-MM-DD"
+        }
+      }
+    },
+    "confidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cuit",
+        "address",
+        "locality",
+        "department",
+        "province",
+        "siteType",
+        "municipality",
+        "expiresOnDate"
+      ],
+      "properties": {
+        "cuit": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "address": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "locality": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "department": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "province": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "siteType": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "municipality": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "expiresOnDate": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        }
+      }
+    }
+  }
+}

@@ -1,5 +1,17 @@
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+
+using Arraigo.Api.Infrastructure;
+using Arraigo.Application;
+using Arraigo.Application.Alerts;
 using Arraigo.Infrastructure;
+using Arraigo.Infrastructure.Identity;
 using Arraigo.Infrastructure.Persistence;
+
+using Hangfire;
+
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 
 using Serilog;
 
@@ -8,22 +20,81 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseSerilog((ctx, cfg) => cfg.ReadFrom.Configuration(ctx.Configuration).WriteTo.Console());
 
 builder.Services.AddProblemDetails();
-builder.Services.AddControllers();
-builder.Services.AddOpenApi();
-builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddExceptionHandler<AppExceptionHandler>();
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddOpenApi(o => o.AddDocumentTransformer<BearerSecurityTransformer>());
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<HttpCurrentUser>();
+builder.Services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<HttpCurrentUser>());
+
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.ContentRootPath);
+
+var jwt = builder.Configuration.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        o.MapInboundClaims = false;
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidIssuer = jwt.Issuer,
+            ValidAudience = jwt.Audience,
+            IssuerSigningKey = AuthService.SigningKey(jwt),
+            RoleClaimType = System.Security.Claims.ClaimTypes.Role,
+            NameClaimType = "name",
+        };
+    });
+builder.Services.AddAuthorization();
+
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("login", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+    o.AddPolicy("upload", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.User.FindFirst("sub")?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+});
+
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
+    .WithOrigins(builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [])
+    .AllowAnyHeader().AllowAnyMethod()));
+
 builder.Services.AddHealthChecks().AddDbContextCheck<ArraigoDbContext>("postgres");
 
 var app = builder.Build();
 
+await app.Services.InitializeDatabaseAsync();
+
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapOpenApi();
-app.UseSwaggerUI(o => o.SwaggerEndpoint("/openapi/v1.json", "Arraigo API v1"));
+app.UseSwaggerUI(o =>
+{
+    o.SwaggerEndpoint("/openapi/v1.json", "Arraigo API v1");
+    o.DocumentTitle = "Arraigo API";
+});
 
 app.MapHealthChecks("/health");
 app.MapControllers();
+
+if (app.Services.GetService<IRecurringJobManager>() is { } recurring)
+{
+    recurring.AddOrUpdate<AlertService>("revision-nocturna-vencimientos", s => s.RunNightlyCheckAsync(CancellationToken.None),
+        "0 3 * * *", new RecurringJobOptions { TimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Argentina/San_Juan") });
+    if (app.Environment.IsDevelopment())
+    {
+        app.MapHangfireDashboard("/hangfire");
+    }
+}
 
 app.Run();
 

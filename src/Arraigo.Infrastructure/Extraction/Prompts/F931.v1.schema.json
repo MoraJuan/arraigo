@@ -1,0 +1,65 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "data",
+    "confidence"
+  ],
+  "properties": {
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "employerCuit",
+        "period",
+        "employees"
+      ],
+      "properties": {
+        "employerCuit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "CUIT del empleador, 11 dígitos sin guiones"
+        },
+        "period": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Período AAAA-MM"
+        },
+        "employees": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Cantidad de empleados declarados"
+        }
+      }
+    },
+    "confidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "employerCuit",
+        "period",
+        "employees"
+      ],
+      "properties": {
+        "employerCuit": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "period": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        },
+        "employees": {
+          "type": "number",
+          "description": "Confianza 0 a 1"
+        }
+      }
+    }
+  }
+}

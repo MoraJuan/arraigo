@@ -23,7 +23,18 @@ public sealed record RuleSetDefinition(
     string Source,
     string? Notes,
     IReadOnlyDictionary<string, decimal> Parameters,
-    IReadOnlyList<RuleDefinition> Rules);
+    IReadOnlyList<RuleDefinition> Rules,
+    IReadOnlyDictionary<string, decimal>? Targets = null)
+{
+    public decimal? Target(string key) => Targets is not null && Targets.TryGetValue(key, out var v) ? v : null;
+}
+
+public static class TargetKeys
+{
+    public const string LocalPurchasesPct = "localPurchasesPct";
+    public const string LocalEmploymentPct = "localEmploymentPct";
+    public const string LocalGoodsAndWorksPct = "localGoodsAndWorksPct";
+}
 
 public sealed record RuleEvaluationResult(RuleSetDefinition RuleSet, IReadOnlyList<RuleOutcome> Outcomes)
 {

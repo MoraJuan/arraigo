@@ -5,7 +5,12 @@
   "validTo": "2026-11-15",
   "source": "Ley 27.742 (RIGI) y su reglamentación original, previa al Decreto 1366/2026.",
   "notes": "A VERIFICAR: la especificación indica que antes del Decreto 1366/2026 se exigía capital nacional, pero no da el umbral. El 51% es un valor provisorio y configurable que hay que confirmar contra el texto oficial.",
-  "parameters": { "minNationalCapitalPct": 51 },
+  "parameters": {
+    "minNationalCapitalPct": 51
+  },
+  "targets": {
+    "localGoodsAndWorksPct": 20
+  },
   "rules": [
     {
       "name": "DomicilioEnArgentina",

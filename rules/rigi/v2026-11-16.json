@@ -5,6 +5,9 @@
   "source": "Ley 27.742 (RIGI), modificada en su reglamentación por el Decreto 1366/2026.",
   "notes": "Desde el Decreto 1366/2026 alcanza con domicilio o residencia en Argentina; no se exige capital nacional. A VERIFICAR contra el texto oficial.",
   "parameters": {},
+  "targets": {
+    "localGoodsAndWorksPct": 20
+  },
   "rules": [
     {
       "name": "DomicilioEnArgentina",
