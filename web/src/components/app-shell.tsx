@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   FolderOpen,
   LogOut,
+  ReceiptText,
   Scale,
   Search,
   Users,
@@ -50,6 +51,7 @@ const NAV: Record<Role, NavItem[]> = {
   Minera: [
     { href: "/minera/tablero", label: "Tablero", icon: ChartLine },
     { href: "/minera/proveedores", label: "Proveedores", icon: Users },
+    { href: "/minera/ordenes", label: "Órdenes", icon: ReceiptText },
     { href: "/minera/alertas", label: "Alertas", icon: BellRing },
   ],
   Admin: [

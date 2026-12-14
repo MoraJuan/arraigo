@@ -2,6 +2,7 @@ import type {
   DocumentStatus,
   DocumentType,
   IibbJurisdiction,
+  OrderType,
   Regime,
   ReprominStatus,
   SiteType,
@@ -74,6 +75,12 @@ export const categoryLabel: Record<SupplierCategory, string> = {
   Services: "Servicios",
 };
 
+export const orderTypeLabel: Record<OrderType, string> = {
+  Goods: "Bien",
+  Works: "Obra",
+  Services: "Servicio",
+};
+
 export const reprominLabel: Record<ReprominStatus, string> = {
   Unknown: "Sin datos",
   Registered: "Inscripto",
@@ -138,7 +145,7 @@ export function fieldLabel(name: string): string {
  * Computed properties of the domain record that the API serializes into extractedJson.
  * They are not extracted data, so the UI hides them.
  */
-export const DERIVED_FIELDS = new Set(["subjectCuit", "criticalFields"]);
+export const DERIVED_FIELDS = new Set(["subjectCuit", "criticalFields", "paysInSanJuan"]);
 
 /** Translates enum values inside extracted fields (siteType, IIBB regime). */
 export function fieldValueLabel(name: string, value: string): string {
