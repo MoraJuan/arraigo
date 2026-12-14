@@ -28,10 +28,11 @@ Lee la documentación de cada proveedor con Claude, cruza los datos entre docume
 
 <br>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/screenshots/dashboard-dark.png">
-  <img src="docs/img/screenshots/dashboard-light.png" alt="Tablero de la minera: porcentaje de compras locales por régimen contra la meta del proyecto">
-</picture>
+<a href="docs/img/demo/arraigo-resumen.mp4">
+  <img src="docs/img/demo/recorrido.gif" alt="Recorrido de 40 segundos: el proveedor sube sus papeles, la IA los lee, el veredicto explica qué falta, la minera mide su compra local, señales de fachada, simulador normativo y revisión humana">
+</a>
+
+<p align="center"><a href="docs/img/demo/arraigo-resumen.mp4"><b>▶ Ver el video con sonido (40 s)</b></a> · <a href="#recorrido">Recorrido paso a paso</a></p>
 
 > [!NOTE]
 > Proyecto de portfolio. Las empresas, CUIT y documentos son **ficticios** y llevan la marca "DOCUMENTO FICTICIO – DEMO". Los umbrales legales no se cotejaron con el Boletín Oficial ([detalle](docs/normativa.md)). Nada de esto es asesoramiento legal.
@@ -67,32 +68,77 @@ flowchart LR
 
 ## Recorrido
 
-### El veredicto explica por qué
+Los GIFs son la app real con los datos de demo. Debajo de cada uno hay una captura fija, en modo claro u oscuro según tu GitHub.
 
-Una tarjeta por régimen y una fila por requisito, con la barra del valor observado y la marca de la meta. Acá el proveedor cumple el RIGI pero no la ley provincial, porque su habilitación de establecimiento venció.
+### 1. El proveedor sube sus papeles
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/screenshots/verdict-dark.png">
-  <img src="docs/img/screenshots/verdict-light.png" alt="Ficha de proveedor con veredicto No cumple para Local San Juan y Cumple para RIGI">
-</picture>
+Arrastra los seis documentos al expediente. Cada uno entra a una cola y se procesa en segundo plano; el contador muestra cuántos van.
 
-### Cada dato extraído muestra su origen y su confianza
+<img src="docs/img/demo/carga.gif" alt="El proveedor sube sus documentos y el contador del expediente va sumando los cargados">
+
+### 2. Cada dato extraído muestra su origen y su confianza
 
 El documento original a la izquierda y los campos que leyó la IA a la derecha, con el porcentaje de confianza y si el campo es crítico para alguna regla.
+
+<img src="docs/img/demo/lectura.gif" alt="Vista dividida: PDF de la DDJJ de nómina y campos extraídos por IA con 98% de confianza">
+
+<details>
+<summary>Captura fija</summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/screenshots/extraction-dark.png">
   <img src="docs/img/screenshots/extraction-light.png" alt="Vista dividida: PDF original y campos extraídos por IA con su confianza">
 </picture>
 
-### Una persona corrige lo que la IA no pudo leer bien
+</details>
+
+### 3. El veredicto explica por qué, y cuánto falta
+
+Una tarjeta por régimen y una fila por requisito, con la barra del valor observado y la marca de la meta. En el GIF, el proveedor cumple el RIGI pero no la ley provincial: tiene 2 de 25 empleados residentes en San Juan, y la app calcula que le faltan 90 altas o que 18 personas acrediten domicilio.
+
+<img src="docs/img/demo/veredicto.gif" alt="Regímenes del proveedor: qué le falta para ser local en San Juan y tarjetas No cumple / Cumple">
+
+<details>
+<summary>Captura fija: otro proveedor, con la habilitación vencida</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/screenshots/verdict-dark.png">
+  <img src="docs/img/screenshots/verdict-light.png" alt="Ficha de proveedor con veredicto No cumple para Local San Juan y Cumple para RIGI">
+</picture>
+
+</details>
+
+### 4. Una persona corrige lo que la IA no pudo leer bien
 
 Los documentos con baja confianza llegan a una cola de revisión. El administrador corrige el campo marcado, aprueba o rechaza, y la corrección queda en la auditoría y dispara una reevaluación.
+
+<img src="docs/img/demo/revision.gif" alt="Revisión humana: el campo Período marcado con 58% de confianza se revisa y se aprueba">
+
+<details>
+<summary>Captura fija</summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/screenshots/review-dark.png">
   <img src="docs/img/screenshots/review-light.png" alt="Pantalla de revisión con un campo de baja confianza resaltado para corregir">
 </picture>
+
+</details>
+
+### 5. La minera mide su compra local contra la meta
+
+El tablero calcula el porcentaje de compra local de cada proyecto por régimen (San Juan, RIGI y empleo provincial), lo compara con la meta y lista los proveedores que la bajan.
+
+<img src="docs/img/demo/tablero.gif" alt="Tablero de la minera: compras San Juan 53,8% contra meta 60%, RIGI 87,4% contra 20%, evolución mensual y ficha de un proveedor">
+
+<details>
+<summary>Captura fija</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/screenshots/dashboard-dark.png">
+  <img src="docs/img/screenshots/dashboard-light.png" alt="Tablero de la minera: porcentaje de compras locales por régimen contra la meta del proyecto">
+</picture>
+
+</details>
 
 ## Más allá del veredicto
 
@@ -117,19 +163,33 @@ La pantalla de señales cruza los documentos de todos los proveedores:
 
 Una señal no cambia ningún veredicto. Indica dónde conviene que una persona mire, y solo la ve el administrador porque expone CUIL de empleados de otras empresas.
 
+<img src="docs/img/demo/senales.gif" alt="Señales a revisar: se abre la evidencia de personal compartido con 4 CUIL declarados en dos empresas">
+
+<details>
+<summary>Captura fija</summary>
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/screenshots/signals-dark.png">
   <img src="docs/img/screenshots/signals-light.png" alt="Señales a revisar: personal compartido con evidencia por CUIL, domicilio compartido y saltos de residentes">
 </picture>
 
+</details>
+
 ### ¿Qué pasa si cambia la norma?
 
 El simulador toma una versión de las reglas, cambia umbrales o desactiva reglas, y re-evalúa a los 40 proveedores con los mismos hechos. Muestra quién pierde o gana la condición, por qué regla, y cuánto se mueve el porcentaje de compra local de cada proyecto en los últimos 12 meses. También compara versiones: partir del RIGI anterior al Decreto 1366/2026 muestra qué proveedores quedarían afuera si se volviera a exigir capital nacional. No guarda nada.
+
+<img src="docs/img/demo/simulador.gif" alt="Simulador normativo: subir el mínimo de residentes a 85% deja 18 de 20 proveedores locales, y comparar con el RIGI anterior saca a 2 de 39">
+
+<details>
+<summary>Captura fija</summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/screenshots/simulator-dark.png">
   <img src="docs/img/screenshots/simulator-light.png" alt="Simulador normativo: mínimo de residentes en 85%, 2 proveedores pierden la condición y el compre local de cada proyecto baja">
 </picture>
+
+</details>
 
 <details>
 <summary><b>Más pantallas</b>: listado de proveedores y carga de documentos</summary>
