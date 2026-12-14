@@ -8,13 +8,24 @@ import { Button } from "@/components/ui/button";
 import { VerdictCard, latestByRegime } from "@/components/verdict-card";
 import { useApi } from "@/hooks/use-api";
 import { api, unwrap } from "@/lib/api/client";
+import type { DocumentSummary, DocumentType } from "@/lib/api/types";
 import { daysUntil } from "@/lib/format";
+
+function currentDocuments(documents: DocumentSummary[]): DocumentSummary[] {
+  const latest = new Map<DocumentType, DocumentSummary>();
+  for (const doc of documents) {
+    if (doc.status === "Rejected") continue;
+    const prev = latest.get(doc.type);
+    if (!prev || doc.uploadedAt.localeCompare(prev.uploadedAt) > 0) latest.set(doc.type, doc);
+  }
+  return [...latest.values()];
+}
 
 export default function MyStatusPage() {
   const evaluations = useApi("me:evaluations", () => unwrap(api.GET("/api/v1/me/evaluaciones")));
   const documents = useApi("me:documents", () => unwrap(api.GET("/api/v1/me/documentos")));
 
-  const expiringSoon = (documents.data ?? []).some(
+  const expiringSoon = currentDocuments(documents.data ?? []).some(
     (d) => d.expiresOn && daysUntil(d.expiresOn) >= 0 && daysUntil(d.expiresOn) <= 15,
   );
   const latest = latestByRegime(evaluations.data ?? []);

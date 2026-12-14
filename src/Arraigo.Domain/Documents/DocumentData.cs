@@ -118,6 +118,7 @@ public sealed record IibbCertificateData(
     public override DateOnly? ExpiresOn(ValidationOptions options) => IssuedOn?.AddDays(options.IibbValidityDays);
 
     /// <summary>Pays IIBB in San Juan: local regime, or Convenio Multilateral with San Juan as seat.</summary>
+    [JsonIgnore]
     public bool PaysInSanJuan =>
         Regime == IibbJurisdiction.SanJuanLocal
         || (Regime == IibbJurisdiction.MultilateralAgreement && Common.Provinces.IsSanJuan(SeatJurisdiction));

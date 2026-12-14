@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { api, errorMessage, unwrap } from "@/lib/api/client";
-import type { DocumentDetail } from "@/lib/api/types";
+import type { DocumentDetail, DocumentType } from "@/lib/api/types";
 import { DERIVED_FIELDS, fieldLabel, iibbLabel, siteTypeLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
@@ -29,16 +29,50 @@ const ENUM_FIELDS: Record<string, Record<string, string>> = {
   siteType: siteTypeLabel,
 };
 
+/** Fallback fields when AI extraction returned nothing, so an admin can complete them manually. */
+const EMPTY_TEMPLATE: Record<DocumentType, Record<string, unknown>> = {
+  ArcaCertificate: {
+    cuit: null,
+    legalName: null,
+    fiscalProvince: null,
+    fiscalDepartment: null,
+    fiscalLocality: null,
+    activities: [],
+    issuedOn: null,
+  },
+  F931: { employerCuit: null, period: null, employees: 0 },
+  PayrollDeclaration: { cuit: null, period: null, employees: [] },
+  ArtCertificate: {
+    insuredCuit: null,
+    insurer: null,
+    validFrom: null,
+    validTo: null,
+    coveredWorkers: 0,
+  },
+  IibbCertificate: { cuit: null, regime: null, seatJurisdiction: null, issuedOn: null },
+  SiteLicense: {
+    cuit: null,
+    address: null,
+    locality: null,
+    department: null,
+    province: null,
+    siteType: null,
+    municipality: null,
+    expiresOnDate: null,
+  },
+};
+
 function initialObject(doc: DocumentDetail): Record<string, unknown> {
   if (doc.extractedJson) {
     try {
       const parsed = JSON.parse(doc.extractedJson);
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
     } catch {
-      // fall back to the rendered fields
+      // fall back to the rendered fields or empty template
     }
   }
-  return Object.fromEntries(doc.fields.map((f) => [f.name, f.value]));
+  if (doc.fields.length > 0) return Object.fromEntries(doc.fields.map((f) => [f.name, f.value]));
+  return EMPTY_TEMPLATE[doc.type];
 }
 
 function toEntries(obj: Record<string, unknown>): Entry[] {

@@ -52,10 +52,16 @@ export default function MyCompanyPage() {
 
   if (loading) return <PageSkeleton />;
   if (error || !data) return <ErrorState message={error ?? "Sin datos."} onRetry={reload} />;
-  return <CompanyForm key={data.id + data.legalName} profile={data} />;
+  return <CompanyForm key={data.id} profile={data} onSaved={reload} />;
 }
 
-function CompanyForm({ profile }: { profile: SupplierProfile }) {
+function CompanyForm({
+  profile,
+  onSaved,
+}: {
+  profile: SupplierProfile;
+  onSaved: () => Promise<void>;
+}) {
   const [form, setForm] = useState<UpdateSupplierProfile>(() => toForm(profile));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +83,7 @@ function CompanyForm({ profile }: { profile: SupplierProfile }) {
         operationalAddress: isEmpty(form.operationalAddress) ? null : form.operationalAddress,
       };
       await unwrap(api.PUT("/api/v1/me/proveedor", { body }));
+      await onSaved();
       setSaved(true);
     } catch (err) {
       setError(errorMessage(err));

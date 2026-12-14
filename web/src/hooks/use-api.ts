@@ -34,16 +34,19 @@ export function useApi<T>(
   const key = ready ? requestedKey : null;
   const [state, setState] = useState<State<T>>({ key: null });
   const fetcherRef = useRef(fetcher);
+  const seqRef = useRef(0);
 
   useEffect(() => {
     fetcherRef.current = fetcher;
   });
 
   const load = useCallback(async (forKey: string) => {
+    const seq = ++seqRef.current;
     try {
       const data = await fetcherRef.current();
-      setState({ key: forKey, data });
+      if (seq === seqRef.current) setState({ key: forKey, data });
     } catch (error) {
+      if (seq !== seqRef.current) return;
       setState((prev) => ({
         key: forKey,
         data: prev.key === forKey ? prev.data : undefined,

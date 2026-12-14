@@ -287,4 +287,45 @@ public sealed class ApiTests(ApiFactory api)
         result!.Imported.Should().Be(1);
         result.Errors.Should().ContainSingle().Which.Should().Contain("Línea 3");
     }
+
+    [Fact]
+    public async Task Updating_supplier_profile_re_evaluates_existing_documents()
+    {
+        var (client, _, cuit) = await api.NewSupplierAsync();
+        foreach (var (type, data) in api.LocalDocuments(cuit))
+        {
+            await ApiFactory.UploadAsync(client, type, api.DemoPdf(data));
+        }
+
+        var before = await client.GetFromJsonAsync<List<EvaluationView>>("/api/v1/me/evaluaciones", Json);
+        before!.Single(e => e.Regime == Regime.SanJuan2827M).IsLocal.Should().BeFalse();
+
+        var update = await client.PutAsJsonAsync("/api/v1/me/proveedor", new
+        {
+            legalName = "Local Actualizada SA",
+            operationalSiteType = "Workshop",
+            category = "Industrial",
+            localCapitalPct = 80,
+            nationalCapitalPct = 100,
+        }, Json);
+        update.EnsureSuccessStatusCode();
+
+        var after = await client.GetFromJsonAsync<List<EvaluationView>>("/api/v1/me/evaluaciones", Json);
+        after!.Single(e => e.Regime == Regime.SanJuan2827M).IsLocal.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Renewed_document_replaces_superseded_expiry_in_supplier_list()
+    {
+        var (client, supplierId, cuit) = await api.NewSupplierAsync();
+        var oldArca = new ArcaCertificateData(cuit, "Renueva SA", "San Juan", "Capital", "San Juan", ["439990"], ApiFactory.Today.AddDays(-25));
+        var newArca = oldArca with { IssuedOn = ApiFactory.Today };
+
+        (await ApiFactory.UploadAsync(client, DocumentType.ArcaCertificate, api.DemoPdf(oldArca))).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await ApiFactory.UploadAsync(client, DocumentType.ArcaCertificate, api.DemoPdf(newArca))).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var mining = await api.UserClientAsync(Roles.Mining, await api.NewMiningCompanyAsync());
+        var list = await mining.GetFromJsonAsync<PagedResult<SupplierListItemDto>>($"/api/v1/proveedores?q={cuit}", Json);
+        list!.Items.Single(s => s.Id == supplierId).NextExpiry.Should().Be(ApiFactory.Today.AddDays(30));
+    }
 }

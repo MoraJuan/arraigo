@@ -11,12 +11,13 @@ import { Button } from "@/components/ui/button";
 import { useApi, useInterval } from "@/hooks/use-api";
 import { api, unwrap } from "@/lib/api/client";
 import type { DocumentSummary, DocumentType } from "@/lib/api/types";
+import { daysUntil } from "@/lib/format";
 import { DOCUMENT_TYPES, documentTypeHint, documentTypeLabel } from "@/lib/labels";
 import { UploadZone } from "./upload-zone";
 
 function latestOfType(documents: DocumentSummary[], type: DocumentType) {
   return documents
-    .filter((d) => d.type === type)
+    .filter((d) => d.type === type && d.status !== "Rejected")
     .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt))[0];
 }
 
@@ -90,9 +91,18 @@ export default function MyDocumentsPage() {
                         <span className="text-muted-foreground text-xs">
                           Vence <ExpiryText date={doc.expiresOn} />
                         </span>
-                        <Button variant="ghost" size="xs" asChild>
-                          <Link href={`/proveedor/documentos/${doc.id}`}>Ver lectura</Link>
-                        </Button>
+                        <div className="flex items-center gap-1">
+                          {(doc.status === "Observed" ||
+                            (doc.expiresOn && daysUntil(doc.expiresOn) <= 15)) && (
+                            <Button variant="outline" size="xs" onClick={() => startUpload(type)}>
+                              <Upload strokeWidth={1.5} />
+                              Renovar
+                            </Button>
+                          )}
+                          <Button variant="ghost" size="xs" asChild>
+                            <Link href={`/proveedor/documentos/${doc.id}`}>Ver lectura</Link>
+                          </Button>
+                        </div>
                       </>
                     ) : (
                       <Button variant="outline" size="xs" onClick={() => startUpload(type)}>

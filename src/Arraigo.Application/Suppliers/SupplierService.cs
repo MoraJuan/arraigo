@@ -9,7 +9,7 @@ namespace Arraigo.Application.Suppliers;
 public sealed record SupplierQuery(Regime? Regime, bool? IsLocal, string? Department, SupplierCategory? Category, string? Q,
     int Page = 1, int PageSize = 20);
 
-public sealed class SupplierService(IAppDbContext db, TimeProvider clock)
+public sealed class SupplierService(IAppDbContext db, SupplierAssessmentService assessment, TimeProvider clock)
 {
     public async Task<SupplierProfileDto> GetProfileAsync(Guid supplierId, CancellationToken ct) =>
         (await Find(supplierId, ct)).ToDto();
@@ -20,6 +20,12 @@ public sealed class SupplierService(IAppDbContext db, TimeProvider clock)
         supplier.UpdateProfile(request.LegalName, request.FiscalAddress.ToDomain(), request.OperationalAddress.ToDomain(),
             request.OperationalSiteType, request.IibbJurisdiction, request.Category, request.LocalCapitalPct, request.NationalCapitalPct);
         await db.SaveChangesAsync(ct);
+
+        if (await db.Documents.AnyAsync(d => d.SupplierId == supplierId && d.ExtractedJson != null && d.Status != DocumentStatus.Rejected, ct))
+        {
+            await assessment.AssessAsync(supplierId, ct);
+        }
+
         return supplier.ToDto();
     }
 
@@ -37,10 +43,13 @@ public sealed class SupplierService(IAppDbContext db, TimeProvider clock)
         var suppliers = await db.Suppliers.AsNoTracking().ToListAsync(ct);
         var latest = await LatestByRegimeAsync(ct);
         var documents = await db.Documents.AsNoTracking()
-            .Where(d => d.Status != DocumentStatus.Rejected)
-            .Select(d => new { d.SupplierId, d.Findings, d.ExpiresOn })
+            .Where(d => d.Status != DocumentStatus.Rejected && d.ExtractedJson != null)
+            .Select(d => new { d.SupplierId, d.Type, d.UploadedAt, d.Findings, d.ExpiresOn })
             .ToListAsync(ct);
-        var docsBySupplier = documents.ToLookup(d => d.SupplierId);
+        var docsBySupplier = documents
+            .GroupBy(d => (d.SupplierId, d.Type))
+            .Select(g => g.OrderByDescending(d => d.UploadedAt).First())
+            .ToLookup(d => d.SupplierId);
         var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
 
         var items = suppliers.Select(s =>
