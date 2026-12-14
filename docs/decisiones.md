@@ -53,3 +53,8 @@ ADR cortos: contexto → decisión → consecuencia. Los más nuevos van abajo.
 ## ADR-012 · Hangfire con almacenamiento en PostgreSQL
 - **Decisión:** el procesamiento de documentos y el control nocturno de vencimientos (3 AM, hora de San Juan) corren en Hangfire, sobre la misma base PostgreSQL. En los tests y en el seed se usa `Jobs:Mode=Inline`, que ejecuta el trabajo en el momento.
 - **Consecuencia:** no hace falta Redis ni otro servicio. El panel `/hangfire` solo se expone en Development.
+
+## ADR-013 · Sesión del frontend en localStorage
+- **Contexto:** la API emite un JWT. La alternativa más segura es una cookie `HttpOnly` puesta por un BFF (Next.js como proxy), pero eso suma otra capa de servidor.
+- **Decisión:** para el MVP, el token y el rol se guardan en `localStorage` y se envían como `Authorization: Bearer`. Ante un 401 se borra la sesión y se vuelve a `/login?expirada=1`.
+- **Consecuencia:** un XSS podría leer el token. Lo mitigan React (escapa por defecto), que no se renderiza HTML del usuario y la expiración corta del JWT. Para producción real, migrar a una cookie `HttpOnly` con un BFF.
