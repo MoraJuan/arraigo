@@ -63,14 +63,18 @@ public sealed record ArcaCertificateData(
     IReadOnlyList<string>? Activities,
     DateOnly? IssuedOn) : DocumentData
 {
+    [JsonIgnore]
     public override string? SubjectCuit => Cuit;
+    [JsonIgnore]
     public override IReadOnlyList<string> CriticalFields => ["cuit", "fiscalProvince", "issuedOn"];
     public override DateOnly? ExpiresOn(ValidationOptions options) => IssuedOn?.AddDays(options.ArcaValidityDays);
 }
 
 public sealed record F931Data(string? EmployerCuit, string? Period, int? Employees) : DocumentData
 {
+    [JsonIgnore]
     public override string? SubjectCuit => EmployerCuit;
+    [JsonIgnore]
     public override IReadOnlyList<string> CriticalFields => ["employerCuit", "period", "employees"];
     public override DateOnly? ExpiresOn(ValidationOptions options) => MonthlyExpiry(Period);
 }
@@ -80,7 +84,9 @@ public sealed record PayrollEmployee(string Cuil, string? Department, string? Pr
 public sealed record PayrollDeclarationData(string? Cuit, string? Period, IReadOnlyList<PayrollEmployee>? Employees)
     : DocumentData
 {
+    [JsonIgnore]
     public override string? SubjectCuit => Cuit;
+    [JsonIgnore]
     public override IReadOnlyList<string> CriticalFields => ["cuit", "period", "employees"];
     public override DateOnly? ExpiresOn(ValidationOptions options) => MonthlyExpiry(Period);
 }
@@ -92,7 +98,9 @@ public sealed record ArtCertificateData(
     DateOnly? ValidTo,
     int? CoveredWorkers) : DocumentData
 {
+    [JsonIgnore]
     public override string? SubjectCuit => InsuredCuit;
+    [JsonIgnore]
     public override IReadOnlyList<string> CriticalFields => ["insuredCuit", "validTo", "coveredWorkers"];
     public override DateOnly? ExpiresOn(ValidationOptions options) => ValidTo;
 }
@@ -103,7 +111,9 @@ public sealed record IibbCertificateData(
     string? SeatJurisdiction,
     DateOnly? IssuedOn) : DocumentData
 {
+    [JsonIgnore]
     public override string? SubjectCuit => Cuit;
+    [JsonIgnore]
     public override IReadOnlyList<string> CriticalFields => ["cuit", "regime", "seatJurisdiction"];
     public override DateOnly? ExpiresOn(ValidationOptions options) => IssuedOn?.AddDays(options.IibbValidityDays);
 
@@ -123,7 +133,9 @@ public sealed record SiteLicenseData(
     string? Municipality,
     DateOnly? ExpiresOnDate) : DocumentData
 {
+    [JsonIgnore]
     public override string? SubjectCuit => Cuit;
+    [JsonIgnore]
     public override IReadOnlyList<string> CriticalFields => ["cuit", "province", "siteType", "expiresOnDate"];
     public override DateOnly? ExpiresOn(ValidationOptions options) => ExpiresOnDate;
 }

@@ -1,7 +1,7 @@
 namespace Arraigo.Domain;
 
 /// <summary>Outcome of a single rule: what was observed vs. what the rule requires, in plain Spanish.</summary>
-public sealed record RuleOutcome(string Rule, string Label, bool Passed, string? Observed, string? Required, string Message);
+public sealed record RuleOutcome(string Rule, string Label, bool Passed, string? Observed, string? Required, string Message, string? Unit = null);
 
 /// <summary>
 /// Immutable record of "is this supplier local for this regime on this date, and why".

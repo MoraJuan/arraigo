@@ -128,6 +128,15 @@ public class RulesTests
 
         outcome.Observed.Should().Be("No");
         outcome.Required.Should().Be("Sí");
+        outcome.Unit.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Percentage_rules_carry_their_unit_so_the_ui_can_draw_a_bar()
+    {
+        var outcome = (await SanJuan(FullyLocal)).Outcomes.Single(o => o.Rule == "EmpleadosResidentes");
+
+        outcome.Unit.Should().Be("%");
     }
 
     // ---- RIGI ----------------------------------------------------------------------------------

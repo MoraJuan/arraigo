@@ -50,7 +50,7 @@ public sealed class RulesEngineEvaluator(IReadOnlyList<RuleSetDefinition> ruleSe
             var message = template.Replace("{observed}", observed, StringComparison.Ordinal)
                 .Replace("{required}", required, StringComparison.Ordinal);
 
-            return new RuleOutcome(rule.Name, rule.Label, result.IsSuccess, observed, required, message);
+            return new RuleOutcome(rule.Name, rule.Label, result.IsSuccess, observed, required, message, rule.Unit);
         }).ToList();
 
         return new RuleEvaluationResult(set, outcomes);

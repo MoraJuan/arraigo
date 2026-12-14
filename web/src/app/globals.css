@@ -1,8 +1,68 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * "Expediente vivo" tokens (docs/diseno.md). Brand tokens (brand, success, danger, warning)
+ * live next to the shadcn/ui tokens, which are mapped onto the same palette.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --radius: 0.625rem;
+  --background: #f7f5f0;
+  --foreground: #1c1a17;
+  --card: #ffffff;
+  --card-foreground: #1c1a17;
+  --popover: #ffffff;
+  --popover-foreground: #1c1a17;
+  --border: #e7e3db;
+  --input: #e7e3db;
+  --muted: #f1eee7;
+  --muted-foreground: #7a746b;
+  --brand: #c2410c;
+  --brand-foreground: #ffffff;
+  --success: #15803d;
+  --danger: #dc2626;
+  --warning: #d97706;
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-foreground);
+  --secondary: #f1eee7;
+  --secondary-foreground: #1c1a17;
+  --accent: #f1eee7;
+  --accent-foreground: #1c1a17;
+  --destructive: var(--danger);
+  --ring: var(--brand);
+  --track: #ece8e0;
+  --chart-1: var(--brand);
+  --chart-2: #57534e;
+  --chart-3: var(--success);
+  --chart-4: var(--warning);
+  --chart-5: var(--danger);
+}
+
+.dark {
+  --background: #151412;
+  --foreground: #edeae4;
+  --card: #1d1b19;
+  --card-foreground: #edeae4;
+  --popover: #1d1b19;
+  --popover-foreground: #edeae4;
+  --border: #2e2b27;
+  --input: #2e2b27;
+  --muted: #252320;
+  --muted-foreground: #9a948a;
+  --brand: #ea7a3f;
+  --brand-foreground: #151412;
+  --success: #4ade80;
+  --danger: #f87171;
+  --warning: #fbbf24;
+  --secondary: #252320;
+  --secondary-foreground: #edeae4;
+  --accent: #252320;
+  --accent-foreground: #edeae4;
+  --track: #2a2724;
+  --chart-2: #a8a29e;
 }
 
 @theme inline {
@@ -10,17 +70,58 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-track: var(--track);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Section titles: uppercase, bold, tight tracking. */
+@utility section-title {
+  @apply text-muted-foreground text-xs font-bold tracking-wide uppercase;
 }
