@@ -46,7 +46,7 @@ ADR cortos: contexto → decisión → consecuencia. Los más nuevos van abajo.
 - **Consecuencia:** cada cambio de umbral pasa por un pull request con revisión e historial en git, que es lo que se espera de una regla legal. Para cambiar un umbral sin desplegar haría falta guardar los JSON en la base y agregar una pantalla de edición, y eso queda fuera del MVP.
 
 ## ADR-011 · Extractor LLM: salida estructurada y rechazos a revisión manual
-- **Decisión:** `LlmDocumentExtractor` usa el SDK oficial de Anthropic (`Anthropic` 13.20.0) con `claude-opus-5-5`, esfuerzo `low` y salida estructurada con un JSON Schema por tipo de documento. Los prompts y esquemas están versionados como recursos embebidos (`{Tipo}.v1.md`, `{Tipo}.v1.schema.json`). La API key se lee de `ANTHROPIC_API_KEY`.
+- **Decisión:** `LlmDocumentExtractor` usa el SDK oficial de Anthropic (`Anthropic` 13.20.0) con `claude-haiku-5-5`, esfuerzo `low` y salida estructurada con un JSON Schema por tipo de documento. Los prompts y esquemas están versionados como recursos embebidos (`{Tipo}.v1.md`, `{Tipo}.v1.schema.json`). La API key se lee de `ANTHROPIC_API_KEY`.
 - **Rechazos:** si el modelo rechaza la solicitud (`stop_reason = refusal`) o la respuesta no respeta el esquema, el documento pasa a `NeedsReview`. No se activa el `fallback` a otro modelo del lado del servidor: un documento que el modelo no quiso leer debería verlo una persona, y no otro modelo.
 - **Consecuencia:** la demo y los tests usan `FakeDocumentExtractor` (`Extraction:Provider=Fake`), que no requiere API key ni tiene costo.
 

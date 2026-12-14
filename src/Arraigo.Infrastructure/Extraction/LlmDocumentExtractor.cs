@@ -106,7 +106,7 @@ public static class LlmExtractorRegistration
     public static IServiceCollection AddLlmExtractor(this IServiceCollection services, IConfiguration configuration)
     {
         // AnthropicClient reads ANTHROPIC_API_KEY from the environment; the key never lives in the repository.
-        var model = configuration["Extraction:Llm:Model"] ?? "claude-opus-5-5";
+        var model = configuration["Extraction:Llm:Model"] ?? "claude-haiku-5-5";
         services.AddSingleton(_ => new AnthropicClient());
         services.AddSingleton<IDocumentExtractor>(sp => new LlmDocumentExtractor(sp.GetRequiredService<AnthropicClient>(), model,
             sp.GetRequiredService<ILogger<LlmDocumentExtractor>>()));

@@ -23,7 +23,7 @@ Hoy esto se controla a mano, revisando constancias de ARCA, formularios F.931, n
 | | |
 |---|---|
 | Backend | ASP.NET Core (.NET 10), EF Core + PostgreSQL, Identity + JWT, Hangfire, Microsoft RulesEngine, QuestPDF, Serilog |
-| IA | SDK oficial de Anthropic (`claude-opus-5-5`, salida estructurada con JSON Schema) detrás de `IDocumentExtractor` |
+| IA | SDK oficial de Anthropic (`claude-haiku-5-5`, salida estructurada con JSON Schema) detrás de `IDocumentExtractor` |
 | Frontend | Next.js + TypeScript + Tailwind + shadcn/ui, cliente tipado generado desde OpenAPI |
 | Calidad | xUnit + FluentAssertions, tests de integración contra PostgreSQL real, `dotnet format`, ESLint + Prettier, GitHub Actions |
 
