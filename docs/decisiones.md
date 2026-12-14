@@ -57,4 +57,4 @@ ADR cortos: contexto → decisión → consecuencia. Los más nuevos van abajo.
 ## ADR-013 · Sesión del frontend en localStorage
 - **Contexto:** la API emite un JWT. La alternativa más segura es una cookie `HttpOnly` puesta por un BFF (Next.js como proxy), pero eso suma otra capa de servidor.
 - **Decisión:** para el MVP, el token y el rol se guardan en `localStorage` y se envían como `Authorization: Bearer`. Ante un 401 se borra la sesión y se vuelve a `/login?expirada=1`.
-- **Consecuencia:** un XSS podría leer el token. Lo mitigan React (escapa por defecto), que no se renderiza HTML del usuario y la expiración corta del JWT. Para producción real, migrar a una cookie `HttpOnly` con un BFF.
+- **Consecuencia:** un XSS podría leer el token. Lo mitigan React (escapa por defecto), que no se renderiza HTML del usuario y que el JWT vence a las 8 horas (`Jwt:ExpiresMinutes`). Para producción real, migrar a una cookie `HttpOnly` con un BFF.
