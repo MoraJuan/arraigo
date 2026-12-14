@@ -29,8 +29,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public const string Password = "Password123!";
 
     private readonly string _database = $"arraigo_test_{Guid.NewGuid():N}";
-    private readonly string _baseConnection = Environment.GetEnvironmentVariable("ConnectionStrings__Default")
-        ?? "Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=postgres";
+    // Maintenance connection: same server as the configured one, but always the "postgres" database,
+    // because the configured database (e.g. "arraigo" in CI) may not exist.
+    private readonly string _baseConnection = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("ConnectionStrings__Default")
+        ?? "Host=localhost;Port=5432;Username=postgres;Password=postgres")
+    { Database = "postgres" }.ConnectionString;
 
     public string DemoDocs { get; } = Directory.CreateTempSubdirectory("arraigo-docs-").FullName;
     private readonly string _storage = Directory.CreateTempSubdirectory("arraigo-files-").FullName;
