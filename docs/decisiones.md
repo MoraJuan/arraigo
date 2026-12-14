@@ -34,3 +34,22 @@ ADR cortos: contexto → decisión → consecuencia. Los más nuevos van abajo.
 
 ## ADR-008 · UI: shadcn/ui + lucide
 - **Decisión:** componentes de shadcn/ui (Radix + Tailwind, copiados al repo, sin dependencia de un kit de UI cerrado) e íconos lucide de trazo fino. La estética es sobria, pensada como herramienta de trabajo B2B.
+
+## ADR-009 · `IAppDbContext` en Application, sin repositorios
+- **Contexto:** los casos de uso consultan datos de varias formas (filtros, proyecciones, paginado). Un repositorio por entidad termina copiando la API de EF Core.
+- **Decisión:** Application define `IAppDbContext`, que expone los `DbSet`, y referencia EF Core. Infrastructure lo implementa con `ArraigoDbContext`. Tampoco se usa MediatR: cada caso de uso es un servicio con métodos explícitos.
+- **Consecuencia:** Application depende de EF Core (no de Npgsql). Las reglas de negocio puras (validador de documentos, hechos de localidad, cálculo del tablero) viven en clases sin dependencias y se testean sin base de datos.
+
+## ADR-010 · Reglas en archivos JSON versionados, no en una tabla
+- **Contexto:** la especificación sugería una entidad `ConjuntoReglas` en la base.
+- **Decisión:** las reglas viven en `rules/{regimen}/v{fecha}.json`, dentro del repositorio. Se cargan al iniciar y se elige la versión vigente según la fecha de referencia. Cada evaluación guarda el nombre de la versión que usó.
+- **Consecuencia:** cada cambio de umbral pasa por un pull request con revisión e historial en git, que es lo que se espera de una regla legal. Para cambiar un umbral sin desplegar haría falta guardar los JSON en la base y agregar una pantalla de edición, y eso queda fuera del MVP.
+
+## ADR-011 · Extractor LLM: salida estructurada y rechazos a revisión manual
+- **Decisión:** `LlmDocumentExtractor` usa el SDK oficial de Anthropic (`Anthropic` 13.20.0) con `claude-opus-5-5`, esfuerzo `low` y salida estructurada con un JSON Schema por tipo de documento. Los prompts y esquemas están versionados como recursos embebidos (`{Tipo}.v1.md`, `{Tipo}.v1.schema.json`). La API key se lee de `ANTHROPIC_API_KEY`.
+- **Rechazos:** si el modelo rechaza la solicitud (`stop_reason = refusal`) o la respuesta no respeta el esquema, el documento pasa a `NeedsReview`. No se activa el `fallback` a otro modelo del lado del servidor: un documento que el modelo no quiso leer debería verlo una persona, y no otro modelo.
+- **Consecuencia:** la demo y los tests usan `FakeDocumentExtractor` (`Extraction:Provider=Fake`), que no requiere API key ni tiene costo.
+
+## ADR-012 · Hangfire con almacenamiento en PostgreSQL
+- **Decisión:** el procesamiento de documentos y el control nocturno de vencimientos (3 AM, hora de San Juan) corren en Hangfire, sobre la misma base PostgreSQL. En los tests y en el seed se usa `Jobs:Mode=Inline`, que ejecuta el trabajo en el momento.
+- **Consecuencia:** no hace falta Redis ni otro servicio. El panel `/hangfire` solo se expone en Development.
