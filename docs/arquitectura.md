@@ -19,7 +19,7 @@ flowchart LR
     infra --> pg[("PostgreSQL<br/>datos + Hangfire")]
     infra --> files[("App_Data/files")]
     infra --> rules[["rules/*.json<br/>versionadas"]]
-    infra -->|"Extraction:Provider=Llm"| claude(["Claude API"])
+    infra -->|"Extraction:Provider=Llm"| llm(["Modelo de IA<br/>Anthropic u OpenAI-compatible"])
 ```
 
 - **Domain** no depende de nada. Contiene las reglas que no cambian con la tecnología: el dígito verificador del CUIT, el vencimiento de cada documento, las validaciones cruzadas (`CUIT_NO_COINCIDE`, `NOMINA_NO_COINCIDE` y las demás) y la construcción de los *hechos de localidad*, es decir, qué se puede afirmar de un proveedor a partir de sus documentos confiables.
@@ -44,7 +44,7 @@ sequenceDiagram
     API->>DB: Document(Pending)
     API->>J: encolar
     API-->>P: 201 Created
-    J->>X: extraer (Fake o Claude)
+    J->>X: extraer (Fake o modelo de IA)
     alt esquema inválido dos veces, o rechazo del modelo
         J->>DB: NeedsReview
     else ok
@@ -64,7 +64,7 @@ sequenceDiagram
 - **Solo cuentan los documentos confiables.** Un documento vencido, con un error de coherencia o pendiente de revisión no aporta hechos.
 - **Los logs no llevan contenido.** Solo se registran ids y estados, nunca datos extraídos.
 - **Brecha, señales y simulador no escriben nada.** Los tres reconstruyen los hechos desde los documentos guardados (`SupplierFactsLoader`) y consultan el mismo `IRuleEvaluator` que la evaluación real (ADR-014 a 016).
-- **Hay un extractor intercambiable.** `Fake` (por hash del archivo) sirve para la demo y los tests, y `Llm` usa la Claude API con salida estructurada (ADR-011).
+- **Hay un extractor intercambiable.** `Fake` (por hash del archivo) sirve para la demo y los tests, y `Llm` habla con cualquier modelo a través de `IChatClient` (Microsoft.Extensions.AI), con salida estructurada. El proveedor se elige por configuración: Anthropic, o cualquier API compatible con OpenAI (ADR-011 y ADR-017).
 
 ## Seguridad
 

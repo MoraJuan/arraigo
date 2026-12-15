@@ -7,14 +7,14 @@
 
 ### Acreditación de proveedores locales para proyectos mineros
 
-Arraigo lee la documentación fiscal, laboral y de habilitación de cada proveedor con Claude, cruza los datos entre documentos y decide con un motor de reglas versionado si el proveedor es **local** según la **Ley 2827-M de San Juan** y el **RIGI**. Cada veredicto muestra el valor observado, el umbral exigido y la versión de la norma que lo produjo.
+Arraigo lee la documentación fiscal, laboral y de habilitación de cada proveedor con IA, cruza los datos entre documentos y decide con un motor de reglas versionado si el proveedor es **local** según la **Ley 2827-M de San Juan** y el **RIGI**. Cada veredicto muestra el valor observado, el umbral exigido y la versión de la norma que lo produjo.
 
 [![CI](https://github.com/MoraJuan/arraigo/actions/workflows/ci.yml/badge.svg)](https://github.com/MoraJuan/arraigo/actions/workflows/ci.yml)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
-![Claude](https://img.shields.io/badge/IA-Claude-C2410C)
-![Tests](https://img.shields.io/badge/tests-140-15803D)
+![IA: cualquier modelo](https://img.shields.io/badge/IA-Anthropic%20%C2%B7%20OpenAI%20%C2%B7%20Ollama-C2410C)
+![Tests](https://img.shields.io/badge/tests-149-15803D)
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-7A746B)](LICENSE)
 
 [Cómo funciona](#cómo-funciona) ·
@@ -49,7 +49,7 @@ Una empresa de Mendoza con oficina en Buenos Aires cumple el RIGI y no la ley pr
 
 ```mermaid
 flowchart LR
-    A["Proveedor carga<br/>6 documentos"] --> B["Claude extrae los campos<br/>(salida estructurada con JSON Schema)"]
+    A["Proveedor carga<br/>6 documentos"] --> B["Un modelo de IA extrae los campos<br/>(salida estructurada con JSON Schema)"]
     B -->|confianza baja| R["Cola de revisión<br/>humana"]
     R --> C
     B --> C["Validación cruzada<br/>CUIT · nómina vs F.931 · ART · vencimientos"]
@@ -58,7 +58,7 @@ flowchart LR
     E --> F["Tablero de la minera<br/>% local vs meta del proyecto"]
 ```
 
-1. **Extracción.** Cada tipo de documento tiene su propio prompt y JSON Schema. Si el modelo duda en un campo crítico, o la salida no valida dos veces, el documento va a revisión humana. El sistema no adivina.
+1. **Extracción.** Cada tipo de documento tiene su propio prompt y JSON Schema, y el modelo se elige por configuración: Claude, GPT, Gemini, Mistral o uno local con Ollama. Si el modelo duda en un campo crítico, o la salida no valida dos veces, el documento va a revisión humana. El sistema no adivina.
 2. **Validación cruzada.** El CUIT tiene que coincidir en los seis documentos, la nómina declarada con el F.931 y la cobertura de la ART con la dotación. Un documento vencido o inconsistente no aporta datos a la evaluación.
 3. **Reglas como datos.** Los umbrales viven en archivos JSON con fecha de vigencia (`rules/sanjuan-2827m/v2026-12-02.json`), no en el código. Un cambio normativo es un archivo nuevo, revisable en un PR.
 4. **Veredicto trazable.** Cada regla devuelve el valor observado contra el exigido: *"64 % de empleados residentes en San Juan (mínimo 80 %)"*. Las evaluaciones son inmutables, y el tablero calcula cada orden de compra con la evaluación vigente en su fecha, así que una regla nueva no reescribe el historial.
@@ -224,13 +224,13 @@ flowchart LR
     infra --> pg[("PostgreSQL<br/>datos + Hangfire")]
     infra --> s3[("Disco local o S3")]
     infra --> rules[["rules/*.json"]]
-    infra --> claude(["Claude API"])
+    infra --> llm(["Modelo de IA<br/>Anthropic · OpenAI-compatible"])
 ```
 
 | Capa | Tecnología |
 |---|---|
 | Backend | ASP.NET Core (.NET 10), EF Core + PostgreSQL, Identity, Hangfire, Microsoft RulesEngine, QuestPDF, Serilog |
-| IA | SDK oficial de Anthropic (`claude-haiku-5-5`) con salida estructurada, detrás de `IDocumentExtractor` |
+| IA | Microsoft.Extensions.AI (`IChatClient`) con salida estructurada. Adaptadores para Anthropic y para cualquier API compatible con OpenAI (OpenAI, Azure, Gemini, Mistral, OpenRouter, Ollama, LM Studio) |
 | Frontend | Next.js 16, React 19, TypeScript, Tailwind 4, shadcn/ui, cliente tipado generado desde OpenAPI |
 | Calidad | xUnit + FluentAssertions, tests de integración contra PostgreSQL real, `dotnet format`, ESLint + Prettier, GitHub Actions |
 
@@ -241,11 +241,12 @@ El flujo completo de un documento y el modelo de seguridad están en [docs/arqui
 - **La norma es configuración versionada.** Cada versión de reglas tiene fecha de vigencia y fuente documentada en [normativa.md](docs/normativa.md). ([ADR-010](docs/decisiones.md))
 - **Las evaluaciones son inmutables.** El `DbContext` rechaza cualquier intento de editar o borrar una, así que el historial del tablero no cambia cuando cambia una regla.
 - **La IA tiene límites explícitos.** Un rechazo del modelo, un esquema inválido o un campo crítico con baja confianza terminan en revisión humana. ([ADR-011](docs/decisiones.md))
+- **El modelo de IA es intercambiable.** El extractor depende de `IChatClient`, no de un proveedor: pasar de Claude a GPT, a Gemini o a un modelo local que no saca los documentos de la red es cambiar dos variables. ([ADR-017](docs/decisiones.md))
 - **Brecha y simulación usan el mismo motor que el veredicto.** No hay una segunda implementación de las reglas que se pueda desincronizar. ([ADR-014, ADR-015](docs/decisiones.md))
 - **Sin datos personales en los logs.** Se registran ids y estados, nunca el contenido extraído.
 - **Archivos validados por contenido**, con magic bytes y SHA-256 para detectar duplicados, no por la extensión.
 
-Las 16 decisiones, con su contexto y las alternativas descartadas, están en [docs/decisiones.md](docs/decisiones.md).
+Las 17 decisiones, con su contexto y las alternativas descartadas, están en [docs/decisiones.md](docs/decisiones.md).
 
 ### Tests
 
@@ -296,14 +297,31 @@ Contraseña para todos: `Demo1234!`
 | `proveedor@demo.com` | Proveedor | Empresa sin documentos. Cargá los PDFs de `seed/demo-docs/servicios-andinos-del-sol-demo-srl/` y mirá cómo cambia el veredicto |
 | `admin@demo.com` | Admin | Cola de revisión, señales, simulador normativo, reglas vigentes y auditoría |
 
-### Extracción con Claude
+### Extracción con IA
 
-Por defecto corre el extractor `Fake`, que reconoce los PDFs de demo por su hash y no necesita clave. Para leer documentos con Claude:
+Por defecto corre el extractor `Fake`, que reconoce los PDFs de demo por su hash y no necesita clave. Para leer documentos reales, activá `Extraction__Provider=Llm` y elegí el modelo. Las claves se leen del entorno y nunca van al repositorio.
 
 ```bash
 export Extraction__Provider=Llm
-export ANTHROPIC_API_KEY=...   # nunca va al repositorio
+
+# Claude (por defecto)
+export ANTHROPIC_API_KEY=...
+
+# OpenAI
+export Extraction__Llm__Provider=OpenAI Extraction__Llm__Model=gpt-5-mini OPENAI_API_KEY=...
+
+# Cualquier endpoint compatible con OpenAI: Gemini, Mistral, OpenRouter, Azure...
+export Extraction__Llm__Provider=OpenAI \
+       Extraction__Llm__Endpoint=https://generativelanguage.googleapis.com/v1beta/openai/ \
+       Extraction__Llm__Model=gemini-2.5-flash OPENAI_API_KEY=...
+
+# Modelo local con Ollama: los documentos no salen de la máquina
+export Extraction__Llm__Provider=OpenAI \
+       Extraction__Llm__Endpoint=http://localhost:11434/v1 \
+       Extraction__Llm__Model=qwen2.5vl
 ```
+
+El modelo tiene que aceptar PDF de entrada y JSON Schema de salida. Muchos modelos locales solo leen imágenes, así que con ellos conviene cargar los documentos escaneados como PNG o JPG.
 
 ## Alcance
 

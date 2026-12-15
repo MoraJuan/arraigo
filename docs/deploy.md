@@ -33,7 +33,7 @@ ASPNETCORE_ENVIRONMENT=Production
 
 Para usar almacenamiento de objetos (S3 / Cloudflare R2 / MinIO) en lugar del volumen local, cambiá `Storage__Provider=S3` y cargá `Storage__S3__Bucket`, `Storage__S3__Region`, `Storage__S3__ServiceUrl`, `Storage__S3__AccessKey` y `Storage__S3__SecretKey`.
 
-Para leer documentos reales con Claude, cambiá a `Extraction__Provider=Llm` y agregá `ANTHROPIC_API_KEY` como variable secreta.
+Para leer documentos reales con IA, cambiá a `Extraction__Provider=Llm` y elegí el modelo con `Extraction__Llm__Provider` (`Anthropic` u `OpenAI`) y `Extraction__Llm__Model`. Cargá la clave como variable secreta: `ANTHROPIC_API_KEY`, u `OPENAI_API_KEY` para OpenAI y endpoints compatibles (en ese caso, `Extraction__Llm__Endpoint` apunta al servicio).
 
 Para enviar correos reales de vencimientos y observaciones, configurá `Notifications__Provider=Resend` (con `Notifications__Resend__ApiKey`) o `Notifications__Provider=Smtp` (con `Notifications__Smtp__*`).
 
