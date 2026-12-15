@@ -5,9 +5,9 @@
   <img src="docs/img/logo-light.svg" alt="Arraigo" width="260">
 </picture>
 
-### Precalificación de proveedores mineros locales, leída por IA y evaluada con reglas que se pueden auditar.
+### Acreditación de proveedores locales para proyectos mineros
 
-Lee la documentación de cada proveedor con Claude, cruza los datos entre documentos y decide si califica como **proveedor local** según la **Ley 2827-M de San Juan** y el **RIGI**, explicando el motivo de cada veredicto.
+Arraigo lee la documentación fiscal, laboral y de habilitación de cada proveedor con Claude, cruza los datos entre documentos y decide con un motor de reglas versionado si el proveedor es **local** según la **Ley 2827-M de San Juan** y el **RIGI**. Cada veredicto muestra el valor observado, el umbral exigido y la versión de la norma que lo produjo.
 
 [![CI](https://github.com/MoraJuan/arraigo/actions/workflows/ci.yml/badge.svg)](https://github.com/MoraJuan/arraigo/actions/workflows/ci.yml)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
@@ -18,10 +18,10 @@ Lee la documentación de cada proveedor con Claude, cruza los datos entre docume
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-7A746B)](LICENSE)
 
 [Cómo funciona](#cómo-funciona) ·
-[Recorrido](#recorrido) ·
-[Correrlo en local](#correrlo-en-local) ·
-[Arquitectura](docs/arquitectura.md) ·
-[Decisiones (ADRs)](docs/decisiones.md) ·
+[El producto](#el-producto) ·
+[Ingeniería](#ingeniería) ·
+[Ejecutar en local](#ejecutar-en-local) ·
+[ADRs](docs/decisiones.md) ·
 [Normativa](docs/normativa.md)
 
 </div>
@@ -29,30 +29,27 @@ Lee la documentación de cada proveedor con Claude, cruza los datos entre docume
 <br>
 
 <a href="docs/img/demo/arraigo-resumen.mp4">
-  <img src="docs/img/demo/recorrido.gif" alt="Recorrido de 40 segundos: el proveedor sube sus papeles, la IA los lee, el veredicto explica qué falta, la minera mide su compra local, señales de fachada, simulador normativo y revisión humana">
+  <img src="docs/img/demo/recorrido.gif" alt="Recorrido de 40 segundos: el proveedor carga su documentación, la IA la lee, el veredicto explica qué falta, la minera mide su compra local, señales de fachada, simulador normativo y revisión humana">
 </a>
 
-<p align="center"><a href="docs/img/demo/arraigo-resumen.mp4"><b>▶ Ver el video con sonido (40 s)</b></a> · <a href="#recorrido">Recorrido paso a paso</a></p>
-
-> [!NOTE]
-> Proyecto de portfolio. Las empresas, CUIT y documentos son **ficticios** y llevan la marca "DOCUMENTO FICTICIO – DEMO". Los umbrales legales no se cotejaron con el Boletín Oficial ([detalle](docs/normativa.md)). Nada de esto es asesoramiento legal.
+<p align="center"><a href="docs/img/demo/arraigo-resumen.mp4"><b>▶ Video con sonido (40 s)</b></a> · <a href="#el-producto">Pantalla por pantalla</a> · <sub>Datos de demo ficticios, ver <a href="#alcance">alcance</a></sub></p>
 
 ## El problema
 
-Un proyecto minero en San Juan tiene que demostrar qué parte de sus compras va a proveedores locales. La dificultad es que "local" significa cosas distintas según la norma:
+Un proyecto minero en San Juan se compromete a comprar una parte de sus bienes y servicios a proveedores locales, y tiene que poder demostrarlo. El RIGI y la ley provincial no definen "local" de la misma forma:
 
-| Régimen | Qué pide para ser "local" |
-|---|---|
-| **RIGI** (Régimen de Incentivo para Grandes Inversiones, nacional) | Domicilio en Argentina. |
-| **Ley 2827-M** (San Juan) | Arraigo real en la provincia: inscripción en el registro de proveedores mineros (RE.PRO.MIN.), un establecimiento habilitado en San Juan, Ingresos Brutos tributado en la provincia, **≥ 80 %** de empleados residentes y **≥ 51 %** de capital local. |
+| Régimen | Qué exige al proveedor | Meta del proyecto |
+|---|---|---|
+| **RIGI** (Ley 27.742, nacional) | Domicilio en Argentina | 20 % de bienes y obras |
+| **Ley 2827-M** (San Juan) | Inscripción en RE.PRO.MIN., establecimiento habilitado en la provincia, Ingresos Brutos en San Juan, **≥ 80 %** de empleados residentes y **≥ 51 %** de capital local | 60 % de compras, 80 % de empleo |
 
-Un mismo proveedor puede cumplir el RIGI y no la ley provincial. Para saberlo, alguien revisa a mano la constancia de ARCA, el formulario F.931 de cargas sociales, la nómina, el certificado de la ART, la constancia de Ingresos Brutos y la habilitación municipal, y compara los datos entre sí. Con 40 proveedores, eso son 240 documentos que además vencen.
+Una empresa de Mendoza con oficina en Buenos Aires cumple el RIGI y no la ley provincial. Para distinguirlas, hoy alguien abre la constancia de ARCA, el F.931 de cargas sociales, la nómina, el certificado de la ART, la constancia de Ingresos Brutos y la habilitación municipal de cada proveedor, y compara los datos a mano. Con 40 proveedores son 240 documentos, cada uno con su propio vencimiento.
 
 ## Cómo funciona
 
 ```mermaid
 flowchart LR
-    A["Proveedor sube<br/>6 documentos"] --> B["Claude extrae los campos<br/>(salida estructurada con JSON Schema)"]
+    A["Proveedor carga<br/>6 documentos"] --> B["Claude extrae los campos<br/>(salida estructurada con JSON Schema)"]
     B -->|confianza baja| R["Cola de revisión<br/>humana"]
     R --> C
     B --> C["Validación cruzada<br/>CUIT · nómina vs F.931 · ART · vencimientos"]
@@ -61,24 +58,24 @@ flowchart LR
     E --> F["Tablero de la minera<br/>% local vs meta del proyecto"]
 ```
 
-1. **Lectura.** Cada documento pasa por un extractor con un prompt y un JSON Schema propios. Si el modelo duda (confianza baja en un campo crítico) o la salida no valida dos veces, el documento va a revisión manual en vez de adivinar.
-2. **Coherencia.** El validador comprueba que el CUIT sea el mismo en los seis documentos, que la nómina declarada coincida con el F.931, que la ART cubra a todos los empleados y que nada esté vencido. Un documento con errores no aporta datos a la evaluación.
-3. **Reglas.** Los umbrales viven en archivos JSON versionados por fecha de vigencia (`rules/sanjuan-2827m/v2026-12-02.json`), no en el código. Cambiar la ley es agregar un archivo.
-4. **Veredicto.** Cada regla devuelve el valor observado contra el requerido: *"64 % de empleados residentes en San Juan (mínimo 80 %)"*. Las evaluaciones son inmutables, así que el tablero calcula cada orden de compra con la evaluación que estaba vigente en su fecha.
+1. **Extracción.** Cada tipo de documento tiene su propio prompt y JSON Schema. Si el modelo duda en un campo crítico, o la salida no valida dos veces, el documento va a revisión humana. El sistema no adivina.
+2. **Validación cruzada.** El CUIT tiene que coincidir en los seis documentos, la nómina declarada con el F.931 y la cobertura de la ART con la dotación. Un documento vencido o inconsistente no aporta datos a la evaluación.
+3. **Reglas como datos.** Los umbrales viven en archivos JSON con fecha de vigencia (`rules/sanjuan-2827m/v2026-12-02.json`), no en el código. Un cambio normativo es un archivo nuevo, revisable en un PR.
+4. **Veredicto trazable.** Cada regla devuelve el valor observado contra el exigido: *"64 % de empleados residentes en San Juan (mínimo 80 %)"*. Las evaluaciones son inmutables, y el tablero calcula cada orden de compra con la evaluación vigente en su fecha, así que una regla nueva no reescribe el historial.
 
-## Recorrido
+## El producto
 
-Los GIFs son la app real con los datos de demo. Debajo de cada uno hay una captura fija, en modo claro u oscuro según tu GitHub.
+Los GIFs son la aplicación real con los datos de demo. Cada uno tiene debajo una captura fija en modo claro u oscuro, según tu tema de GitHub.
 
-### 1. El proveedor sube sus papeles
+### 1. El proveedor carga su expediente
 
-Arrastra los seis documentos al expediente. Cada uno entra a una cola y se procesa en segundo plano; el contador muestra cuántos van.
+Arrastra los seis documentos. Cada uno entra a una cola y se procesa en segundo plano mientras el contador avanza.
 
-<img src="docs/img/demo/carga.gif" alt="El proveedor sube sus documentos y el contador del expediente va sumando los cargados">
+<img src="docs/img/demo/carga.gif" alt="El proveedor carga sus documentos y el contador del expediente va sumando los procesados">
 
 ### 2. Cada dato extraído muestra su origen y su confianza
 
-El documento original a la izquierda y los campos que leyó la IA a la derecha, con el porcentaje de confianza y si el campo es crítico para alguna regla.
+El documento original a la izquierda y los campos extraídos a la derecha, con su confianza y la marca de los campos que deciden alguna regla.
 
 <img src="docs/img/demo/lectura.gif" alt="Vista dividida: PDF de la DDJJ de nómina y campos extraídos por IA con 98% de confianza">
 
@@ -92,9 +89,9 @@ El documento original a la izquierda y los campos que leyó la IA a la derecha, 
 
 </details>
 
-### 3. El veredicto explica por qué, y cuánto falta
+### 3. El veredicto dice por qué y cuánto falta
 
-Una tarjeta por régimen y una fila por requisito, con la barra del valor observado y la marca de la meta. En el GIF, el proveedor cumple el RIGI pero no la ley provincial: tiene 2 de 25 empleados residentes en San Juan, y la app calcula que le faltan 90 altas o que 18 personas acrediten domicilio.
+Una tarjeta por régimen y una fila por requisito, con el valor observado contra la meta. En el GIF, el proveedor cumple el RIGI y no la ley provincial: tiene 2 de 25 empleados residentes en San Juan. Para llegar al 80 % necesita 90 altas de residentes, o que 18 de sus empleados actuales acrediten domicilio en la provincia.
 
 <img src="docs/img/demo/veredicto.gif" alt="Regímenes del proveedor: qué le falta para ser local en San Juan y tarjetas No cumple / Cumple">
 
@@ -108,9 +105,9 @@ Una tarjeta por régimen y una fila por requisito, con la barra del valor observ
 
 </details>
 
-### 4. Una persona corrige lo que la IA no pudo leer bien
+### 4. Revisión humana de lo que la IA no leyó con seguridad
 
-Los documentos con baja confianza llegan a una cola de revisión. El administrador corrige el campo marcado, aprueba o rechaza, y la corrección queda en la auditoría y dispara una reevaluación.
+Los documentos con baja confianza llegan a una cola. El administrador corrige el campo marcado y aprueba o rechaza. La corrección queda en la auditoría y dispara una reevaluación.
 
 <img src="docs/img/demo/revision.gif" alt="Revisión humana: el campo Período marcado con 58% de confianza se revisa y se aprueba">
 
@@ -126,7 +123,7 @@ Los documentos con baja confianza llegan a una cola de revisión. El administrad
 
 ### 5. La minera mide su compra local contra la meta
 
-El tablero calcula el porcentaje de compra local de cada proyecto por régimen (San Juan, RIGI y empleo provincial), lo compara con la meta y lista los proveedores que la bajan.
+El tablero calcula el porcentaje de compra local de cada proyecto por régimen (San Juan, RIGI y empleo provincial), lo compara con la meta y señala los proveedores que lo bajan. Se exporta a CSV y PDF.
 
 <img src="docs/img/demo/tablero.gif" alt="Tablero de la minera: compras San Juan 53,8% contra meta 60%, RIGI 87,4% contra 20%, evolución mensual y ficha de un proveedor">
 
@@ -140,28 +137,28 @@ El tablero calcula el porcentaje de compra local de cada proyecto por régimen (
 
 </details>
 
-## Más allá del veredicto
+## Análisis sobre toda la cartera
 
-Un registro de proveedores responde si una empresa califica hoy. Arraigo además usa los mismos documentos y el mismo motor de reglas para responder tres preguntas que llegan después.
+Un registro de proveedores responde si una empresa califica hoy. Arraigo usa los mismos documentos y el mismo motor para responder las tres preguntas que vienen después.
 
-### ¿Qué le falta para ser local, y cuánto margen tiene si ya lo es?
+### ¿Qué le falta para ser local, y qué margen tiene si ya lo es?
 
-Para cada regla, la ficha del proveedor dice qué documento falta o venció, o cuántas personas o puntos de capital faltan. Los números salen de probar el propio motor de reglas con hechos modificados (búsqueda binaria sobre la nómina), no de una fórmula aparte, así que siempre coinciden con el veredicto. Si el proveedor ya cumple, muestra cuánto aguanta: *"Un alta con domicilio fuera de San Juan lo deja por debajo del mínimo. Admite hasta 1 baja de personal residente."*
+Para cada regla, la ficha dice qué documento falta o venció, o cuántas personas o puntos de capital faltan. Los números salen de consultar al propio motor con hechos modificados (búsqueda binaria sobre la nómina), no de una fórmula paralela, así que nunca contradicen al veredicto. Si el proveedor ya cumple, muestra cuánto aguanta: *"Un alta con domicilio fuera de San Juan lo deja por debajo del mínimo. Admite hasta 1 baja de personal residente."*
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/screenshots/gap-dark.png">
   <img src="docs/img/screenshots/gap-light.png" alt="Panel 'Qué le falta para ser local' con el margen de cada regla y una señal de personal compartido debajo">
 </picture>
 
-### ¿Hay proveedores que parecen locales sin serlo?
+### ¿Hay proveedores de fachada?
 
-La pantalla de señales cruza los documentos de todos los proveedores:
+La pantalla de señales cruza la documentación de todos los proveedores y detecta tres patrones:
 
-- el mismo CUIL en la nómina de dos empresas, sobre todo si una lo declara residente en San Juan y la otra en Mendoza (la señal calcula cómo quedaría el porcentaje sin esas personas);
-- varias habilitaciones con el mismo domicilio, normalizado ("N° 1250" y "1250" son la misma dirección);
-- saltos de residentes entre dos meses de nómina que cruzan el mínimo legal con la misma dotación, es decir, por domicilios declarados de nuevo y no por altas.
+- **Personal compartido:** el mismo CUIL en la nómina de dos empresas, sobre todo si una lo declara residente en San Juan y la otra en Mendoza. La señal recalcula el porcentaje de residentes sin esas personas.
+- **Domicilio compartido:** varias habilitaciones en la misma dirección, normalizada ("N° 1250" y "1250" son la misma).
+- **Saltos de residentes:** entre dos meses de nómina, el porcentaje cruza el mínimo legal con la misma dotación, es decir, por domicilios redeclarados y no por contrataciones.
 
-Una señal no cambia ningún veredicto. Indica dónde conviene que una persona mire, y solo la ve el administrador porque expone CUIL de empleados de otras empresas.
+Una señal no modifica ningún veredicto: marca dónde tiene que mirar una persona. Solo la ve el administrador, porque expone CUIL de empleados de otras empresas.
 
 <img src="docs/img/demo/senales.gif" alt="Señales a revisar: se abre la evidencia de personal compartido con 4 CUIL declarados en dos empresas">
 
@@ -177,7 +174,7 @@ Una señal no cambia ningún veredicto. Indica dónde conviene que una persona m
 
 ### ¿Qué pasa si cambia la norma?
 
-El simulador toma una versión de las reglas, cambia umbrales o desactiva reglas, y re-evalúa a los 40 proveedores con los mismos hechos. Muestra quién pierde o gana la condición, por qué regla, y cuánto se mueve el porcentaje de compra local de cada proyecto en los últimos 12 meses. También compara versiones: partir del RIGI anterior al Decreto 1366/2026 muestra qué proveedores quedarían afuera si se volviera a exigir capital nacional. No guarda nada.
+El simulador toma una versión de las reglas, modifica umbrales o desactiva reglas y reevalúa a los 40 proveedores con los mismos hechos. Muestra quién gana o pierde la condición de local, por qué regla, y cuánto se mueve la compra local de cada proyecto en los últimos 12 meses. También compara versiones: partir del RIGI anterior al Decreto 1366/2026 muestra qué proveedores quedarían afuera si se volviera a exigir capital nacional. La simulación no persiste nada.
 
 <img src="docs/img/demo/simulador.gif" alt="Simulador normativo: subir el mínimo de residentes a 85% deja 18 de 20 proveedores locales, y comparar con el RIGI anterior saca a 2 de 39">
 
@@ -192,18 +189,18 @@ El simulador toma una versión de las reglas, cambia umbrales o desactiva reglas
 </details>
 
 <details>
-<summary><b>Más pantallas</b>: listado de proveedores y carga de documentos</summary>
+<summary><b>Más pantallas</b>: cartera de proveedores y expediente</summary>
 
 <br>
 
-**Proveedores de la minera**, con el estado por régimen, las validaciones pendientes y el próximo vencimiento.
+**Cartera de proveedores de la minera**, con el estado por régimen, las validaciones pendientes y el próximo vencimiento.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/screenshots/suppliers-dark.png">
   <img src="docs/img/screenshots/suppliers-light.png" alt="Listado de 40 proveedores con badges SJ y RIGI">
 </picture>
 
-**Expediente del proveedor**, donde sube los seis documentos requeridos.
+**Expediente del proveedor**, con los seis documentos requeridos.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/screenshots/upload-dark.png">
@@ -212,45 +209,11 @@ El simulador toma una versión de las reglas, cambia umbrales o desactiva reglas
 
 </details>
 
-## Correrlo en local
+## Ingeniería
 
-Necesitás **.NET 10 SDK**, **Node 22+** y **PostgreSQL 17** escuchando en `localhost:5432` con usuario y contraseña `postgres` (o cambiá `ConnectionStrings__Default`). No hace falta Docker.
+### Arquitectura
 
-```bash
-# 1. Base de datos con datos de demo: 40 proveedores, 2 proyectos, 600 órdenes de compra
-dotnet run --project seed
-
-# 2. API en http://localhost:5200 (Swagger en /swagger)
-dotnet run --project src/Arraigo.Api --launch-profile http
-
-# 3. Web en http://localhost:3000
-cd web && npm install && npm run dev
-```
-
-En Windows, `scripts/dev.ps1` levanta la API y la web juntas.
-
-### Usuarios de demo
-
-Todos usan la contraseña `Demo1234!`.
-
-| Usuario | Rol | Qué mirar |
-|---|---|---|
-| `minera@demo.com` | Minera | Tablero del proyecto Altos de Iglesia, proveedores con sus veredictos, alertas de vencimiento, importación de órdenes por CSV |
-| `proveedor@demo.com` | Proveedor | Empresa sin documentos. Subí los PDFs de `seed/demo-docs/servicios-andinos-del-sol-demo-srl/` y mirá cómo cambia el veredicto |
-| `admin@demo.com` | Admin | Cola de revisión, señales a revisar, simulador normativo, reglas vigentes y auditoría |
-
-### Leer documentos reales con Claude
-
-Por defecto corre el extractor `Fake`, que reconoce los PDFs de demo por su hash y no necesita clave. Para usar Claude:
-
-```bash
-export Extraction__Provider=Llm
-export ANTHROPIC_API_KEY=...   # nunca va al repositorio
-```
-
-## Arquitectura
-
-Arquitectura en capas: el dominio no depende de nada y la infraestructura implementa los puertos que define la aplicación.
+Capas con dependencias hacia adentro: el dominio no depende de nada y la infraestructura implementa los puertos que define la aplicación.
 
 ```mermaid
 flowchart LR
@@ -271,48 +234,85 @@ flowchart LR
 | Frontend | Next.js 16, React 19, TypeScript, Tailwind 4, shadcn/ui, cliente tipado generado desde OpenAPI |
 | Calidad | xUnit + FluentAssertions, tests de integración contra PostgreSQL real, `dotnet format`, ESLint + Prettier, GitHub Actions |
 
-El flujo completo de un documento, el modelo de seguridad y las decisiones de diseño están en [docs/arquitectura.md](docs/arquitectura.md).
+El flujo completo de un documento y el modelo de seguridad están en [docs/arquitectura.md](docs/arquitectura.md).
 
-### Decisiones que vale la pena mirar
+### Decisiones de diseño
 
-- **Las reglas legales son datos.** Versionadas por fecha de vigencia, con su fuente documentada en [normativa.md](docs/normativa.md). ([ADR-010](docs/decisiones.md))
-- **Las evaluaciones no se modifican nunca.** El `DbContext` lanza una excepción si alguien intenta editar o borrar una, así que cambiar una regla no reescribe el historial del tablero.
-- **La IA no decide sola.** Un rechazo del modelo, un esquema inválido o un campo crítico con baja confianza terminan en revisión humana. ([ADR-011](docs/decisiones.md))
-- **Los logs no llevan datos personales.** Se registran ids y estados, nunca el contenido extraído.
-- **El archivo se valida por su contenido**, con magic bytes y SHA-256 para detectar duplicados, no por la extensión.
+- **La norma es configuración versionada.** Cada versión de reglas tiene fecha de vigencia y fuente documentada en [normativa.md](docs/normativa.md). ([ADR-010](docs/decisiones.md))
+- **Las evaluaciones son inmutables.** El `DbContext` rechaza cualquier intento de editar o borrar una, así que el historial del tablero no cambia cuando cambia una regla.
+- **La IA tiene límites explícitos.** Un rechazo del modelo, un esquema inválido o un campo crítico con baja confianza terminan en revisión humana. ([ADR-011](docs/decisiones.md))
+- **Brecha y simulación usan el mismo motor que el veredicto.** No hay una segunda implementación de las reglas que se pueda desincronizar. ([ADR-014, ADR-015](docs/decisiones.md))
+- **Sin datos personales en los logs.** Se registran ids y estados, nunca el contenido extraído.
+- **Archivos validados por contenido**, con magic bytes y SHA-256 para detectar duplicados, no por la extensión.
 
-Las 16 decisiones con su contexto y alternativas descartadas están en [docs/decisiones.md](docs/decisiones.md).
+Las 16 decisiones, con su contexto y las alternativas descartadas, están en [docs/decisiones.md](docs/decisiones.md).
 
-## Tests
+### Tests
 
 ```bash
 dotnet test                         # dominio, reglas, tablero e integración de la API
 cd web && npm run lint && npm run build
 ```
 
-Los tests de integración levantan la API real contra una base PostgreSQL temporal que se borra al terminar. Cubren login por rol, la carga completa de los 6 documentos, CUIT cruzado, revisión con auditoría, permisos (401, 403 y 404 para datos ajenos), duplicados, archivos que no son PDF aunque se llamen `.pdf`, inmutabilidad de las evaluaciones, importación de órdenes por CSV, brecha por régimen, señales entre proveedores y simulación sin efectos sobre las evaluaciones guardadas. CI corre todo en cada push contra un servicio de PostgreSQL 17.
+Los tests de integración levantan la API real contra una base PostgreSQL temporal. Cubren login por rol, la carga completa de los seis documentos, CUIT cruzado, revisión con auditoría, permisos (401, 403 y 404 para datos ajenos), duplicados, archivos que no son PDF aunque terminen en `.pdf`, inmutabilidad de las evaluaciones, importación de órdenes por CSV, brecha por régimen, señales entre proveedores y simulación sin efectos sobre lo guardado. CI corre todo en cada push contra PostgreSQL 17.
 
-## Estructura del repositorio
+### Estructura del repositorio
 
 ```
 src/Arraigo.Domain          reglas puras: CUIT, documentos, validador, hechos de localidad
 src/Arraigo.Application     casos de uso, tablero, importación CSV, puertos
 src/Arraigo.Infrastructure  EF Core, Identity, Hangfire, RulesEngine, extractores, almacenamiento
 src/Arraigo.Api             controllers REST /api/v1
-rules/                      reglas legales versionadas (JSON)
+rules/                      reglas normativas versionadas (JSON)
 seed/                       generador de datos y PDFs ficticios
 web/                        frontend Next.js
 docs/                       arquitectura, ADRs, normativa, diseño, deploy
 ```
 
-## Estado
+## Ejecutar en local
 
-- [x] Lectura de los 6 tipos de documento con Claude y extractor simulado para la demo
-- [x] Validación cruzada, motor de reglas versionado y veredictos explicados
-- [x] Tablero por régimen con exportación a CSV y PDF, alertas de vencimiento, importación de órdenes
-- [x] Cola de revisión humana con auditoría
+Requiere **.NET 10 SDK**, **Node 22+** y **PostgreSQL 17** en `localhost:5432` con usuario y contraseña `postgres` (o configurá `ConnectionStrings__Default`). No usa Docker.
+
+```bash
+# 1. Base de datos con la demo: 40 proveedores, 2 proyectos, 600 órdenes de compra
+dotnet run --project seed
+
+# 2. API en http://localhost:5200 (Swagger en /swagger)
+dotnet run --project src/Arraigo.Api --launch-profile http
+
+# 3. Web en http://localhost:3000
+cd web && npm install && npm run dev
+```
+
+En Windows, `scripts/dev.ps1` levanta la API y la web juntas.
+
+### Usuarios de demo
+
+Contraseña para todos: `Demo1234!`
+
+| Usuario | Rol | Qué mirar |
+|---|---|---|
+| `minera@demo.com` | Minera | Tablero del proyecto Altos de Iglesia, cartera de proveedores con sus veredictos, alertas de vencimiento, importación de órdenes por CSV |
+| `proveedor@demo.com` | Proveedor | Empresa sin documentos. Cargá los PDFs de `seed/demo-docs/servicios-andinos-del-sol-demo-srl/` y mirá cómo cambia el veredicto |
+| `admin@demo.com` | Admin | Cola de revisión, señales, simulador normativo, reglas vigentes y auditoría |
+
+### Extracción con Claude
+
+Por defecto corre el extractor `Fake`, que reconoce los PDFs de demo por su hash y no necesita clave. Para leer documentos con Claude:
+
+```bash
+export Extraction__Provider=Llm
+export ANTHROPIC_API_KEY=...   # nunca va al repositorio
+```
+
+## Alcance
+
+Las empresas, CUIT y documentos de la demo son ficticios y llevan la marca "DOCUMENTO FICTICIO – DEMO". RE.PRO.MIN. y ARCA se simulan porque no tienen API pública. Los umbrales legales salen de la especificación del proyecto y todavía no se cotejaron con el Boletín Oficial: [normativa.md](docs/normativa.md) marca cuáles faltan confirmar y qué supuestos se tomaron. Nada de esto es asesoramiento legal.
+
+Próximos pasos:
+
 - [ ] Deploy público en Railway ([pasos](docs/deploy.md))
-- [ ] Cotejar los umbrales marcados "a verificar" con el texto oficial de la ley
+- [ ] Cotejar los umbrales marcados "a verificar" con el texto oficial
 
 ## Licencia
 
